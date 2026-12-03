@@ -2,7 +2,20 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
-import { CheckCircle2, Copy, MapPin, MessageSquareText, Phone, Plus, Search, Sparkles, Star } from "lucide-react";
+import {
+  CheckCircle2,
+  Copy,
+  ExternalLink,
+  MapPin,
+  MessageSquareText,
+  Navigation,
+  Phone,
+  Plus,
+  Route as RouteIcon,
+  Search,
+  Sparkles,
+  Star,
+} from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -10,6 +23,7 @@ import {
   generarMensajeCobro,
   type GenerarMensajeResult,
 } from "@/lib/cobro-ai.functions";
+import { optimizeCollectionRoute } from "@/lib/route-optimizer.functions";
 import { computeLoanProgress, formatCurrency } from "@/lib/loans";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -63,15 +77,64 @@ interface RutaLoanItem {
   comentarios: ClienteComentario[];
 }
 
+interface OptimizedRouteState {
+  origin: { lat: number; lng: number } | null;
+  stops: RutaLoanItem[];
+  distanceMeters: number;
+  durationSeconds: number;
+  skippedWithoutGps: number;
+}
+
+function formatDistance(meters: number): string {
+  if (meters < 1000) return `${Math.round(meters)} m`;
+  return `${(meters / 1000).toFixed(1)} km`;
+}
+
+function formatDuration(seconds: number): string {
+  const mins = Math.max(1, Math.round(seconds / 60));
+  if (mins < 60) return `${mins} min`;
+  const hrs = Math.floor(mins / 60);
+  const rem = mins % 60;
+  return rem > 0 ? `${hrs} h ${rem} min` : `${hrs} h`;
+}
+
+function buildGoogleMapsRouteUrl(
+  origin: { lat: number; lng: number } | null,
+  stops: RutaLoanItem[],
+): string {
+  const coords = stops
+    .filter((s) => s.clienteLatitud !== null && s.clienteLongitud !== null)
+    .map((s) => `${s.clienteLatitud},${s.clienteLongitud}`);
+  if (coords.length === 0) return "https://www.google.com/maps";
+
+  const params = new URLSearchParams({ api: "1", travelmode: "driving" });
+  if (origin) {
+    params.set("origin", `${origin.lat},${origin.lng}`);
+    params.set("destination", coords[coords.length - 1] ?? coords[0] ?? "");
+    const middle = coords.slice(0, -1);
+    if (middle.length > 0) params.set("waypoints", middle.join("|"));
+  } else if (coords.length === 1) {
+    params.set("destination", coords[0] ?? "");
+  } else {
+    params.set("origin", coords[0] ?? "");
+    params.set("destination", coords[coords.length - 1] ?? "");
+    const middle = coords.slice(1, -1);
+    if (middle.length > 0) params.set("waypoints", middle.join("|"));
+  }
+  return `https://www.google.com/maps/dir/?${params.toString()}`;
+}
+
 function RutaDelDiaPage() {
   const queryClient = useQueryClient();
   const runGenerarMensaje = useServerFn(generarMensajeCobro);
+  const runOptimizeRoute = useServerFn(optimizeCollectionRoute);
   const [search, setSearch] = useState("");
   const [selectedLoan, setSelectedLoan] = useState<RutaLoanItem | null>(null);
   const [abonoAmount, setAbonoAmount] = useState("");
   const [aiLoan, setAiLoan] = useState<RutaLoanItem | null>(null);
   const [situacion, setSituacion] = useState("");
   const [aiResult, setAiResult] = useState<GenerarMensajeResult | null>(null);
+  const [routeState, setRouteState] = useState<OptimizedRouteState | null>(null);
 
   const { data: loans = [], isLoading } = useQuery({
     queryKey: ["ruta-loans"],
@@ -176,6 +239,64 @@ function RutaDelDiaPage() {
     },
   });
 
+  const createOptimalRoute = useMutation({
+    mutationFn: async () => {
+      const pendingLoans = loans.filter((l) => l.pagadoHoy === 0);
+      const sourceLoans = pendingLoans.length > 0 ? pendingLoans : loans;
+      const withGps = sourceLoans.filter(
+        (l) => l.clienteLatitud !== null && l.clienteLongitud !== null,
+      );
+      if (withGps.length === 0) {
+        throw new Error("Ningún cliente tiene ubicación GPS guardada todavía.");
+      }
+
+      const origin = await new Promise<{ lat: number; lng: number } | null>((resolve) => {
+        if (typeof navigator === "undefined" || !navigator.geolocation) {
+          resolve(null);
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+          () => resolve(null),
+          { enableHighAccuracy: true, timeout: 5000, maximumAge: 60000 },
+        );
+      });
+
+      const result = await runOptimizeRoute({
+        data: {
+          origin,
+          stops: withGps.map((l) => ({
+            id: l.id,
+            lat: l.clienteLatitud as number,
+            lng: l.clienteLongitud as number,
+          })),
+        },
+      });
+
+      const byId = new Map(withGps.map((l) => [l.id, l]));
+      const orderedStops = result.orderedStopIds
+        .map((id) => byId.get(id))
+        .filter((item): item is RutaLoanItem => Boolean(item));
+
+      return {
+        origin,
+        stops: orderedStops,
+        distanceMeters: result.distanceMeters,
+        durationSeconds: result.durationSeconds,
+        skippedWithoutGps: sourceLoans.length - withGps.length,
+      };
+    },
+    onSuccess: (data) => {
+      setRouteState(data);
+      if (data.skippedWithoutGps > 0) {
+        toast.info(`${data.skippedWithoutGps} cliente(s) sin GPS no se incluyeron en el trayecto.`);
+      }
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : "No se pudo crear el trayecto.");
+    },
+  });
+
   function openAbonoModal(item: RutaLoanItem) {
     setSelectedLoan(item);
     const suggested = Math.min(item.cuotaDiaria, item.saldoRestante);
@@ -228,19 +349,32 @@ function RutaDelDiaPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-end justify-between gap-2">
+      <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">Ruta del día</h1>
           <p className="text-sm font-medium text-muted-foreground">
             {pendingTodayCount} {pendingTodayCount === 1 ? "cobro pendiente" : "cobros pendientes"} hoy
           </p>
         </div>
-        <Button asChild size="sm" className="h-10 rounded-xl font-semibold">
-          <Link to="/nuevo-prestamo">
-            <Plus className="mr-1 h-4 w-4" />
-            Préstamo
-          </Link>
-        </Button>
+        <div className="flex shrink-0 items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={createOptimalRoute.isPending || loans.length === 0}
+            onClick={() => createOptimalRoute.mutate()}
+            className="h-10 rounded-xl font-semibold"
+          >
+            <RouteIcon className="mr-1.5 h-4 w-4 text-primary" />
+            {createOptimalRoute.isPending ? "Calculando..." : "Crear Trayecto"}
+          </Button>
+          <Button asChild size="sm" className="h-10 rounded-xl font-semibold">
+            <Link to="/nuevo-prestamo">
+              <Plus className="mr-1 h-4 w-4" />
+              Préstamo
+            </Link>
+          </Button>
+        </div>
       </div>
 
       <div className="relative">
@@ -539,6 +673,85 @@ function RutaDelDiaPage() {
               </div>
             );
           })()}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(routeState)} onOpenChange={(open) => !open && setRouteState(null)}>
+        <DialogContent className="max-h-[90vh] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-xl font-bold">
+              <Navigation className="h-5 w-5 text-primary" />
+              Mejor trayecto de cobro
+            </DialogTitle>
+            <DialogDescription>
+              {routeState?.stops.length ?? 0}{" "}
+              {routeState?.stops.length === 1 ? "parada" : "paradas"} ordenadas por Google Maps
+              {routeState?.origin ? " desde tu ubicación actual" : ""}.
+            </DialogDescription>
+          </DialogHeader>
+
+          {routeState && (
+            <div className="space-y-4 pt-1">
+              {(routeState.distanceMeters > 0 || routeState.durationSeconds > 0) && (
+                <div className="grid grid-cols-2 gap-3 rounded-xl bg-muted/70 p-3">
+                  <div>
+                    <p className="text-xs font-semibold text-muted-foreground">Distancia total</p>
+                    <p className="mt-0.5 text-lg font-bold tabular-nums text-foreground">
+                      {formatDistance(routeState.distanceMeters)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-muted-foreground">Tiempo estimado</p>
+                    <p className="mt-0.5 text-lg font-bold tabular-nums text-primary">
+                      {formatDuration(routeState.durationSeconds)}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <Button asChild className="h-13 w-full rounded-xl text-base font-bold">
+                <a
+                  href={buildGoogleMapsRouteUrl(routeState.origin, routeState.stops)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <ExternalLink className="mr-2 h-4 w-4" />
+                  Abrir trayecto en Google Maps
+                </a>
+              </Button>
+
+              <ol className="space-y-2">
+                {routeState.stops.map((stop, idx) => (
+                  <li
+                    key={stop.id}
+                    className="flex items-start gap-3 rounded-xl border border-border bg-card p-3"
+                  >
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                      {idx + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-bold text-foreground">{stop.clienteNombre}</p>
+                      {stop.clienteDireccion && (
+                        <p className="truncate text-xs text-muted-foreground">{stop.clienteDireccion}</p>
+                      )}
+                      <p className="mt-0.5 text-xs font-semibold text-primary">
+                        Cuota: {formatCurrency(stop.cuotaDiaria)}
+                      </p>
+                    </div>
+                    <a
+                      href={`https://www.google.com/maps?q=${stop.clienteLatitud},${stop.clienteLongitud}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Ver ubicación de ${stop.clienteNombre}`}
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-primary hover:bg-muted"
+                    >
+                      <MapPin className="h-4 w-4" />
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>
