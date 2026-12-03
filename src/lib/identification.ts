@@ -1,3 +1,5 @@
+import { validarFechaNacimiento } from "@/lib/client-fields";
+
 export const IDENTIFICATION_BUCKET = "identificaciones-clientes";
 export const IDENTIFICATION_MAX_BYTES = 10 * 1024 * 1024;
 export const IDENTIFICATION_MAX_DATA_URL_LENGTH = Math.ceil((IDENTIFICATION_MAX_BYTES * 4) / 3) + 128;
@@ -26,4 +28,15 @@ export function fileToDataUrl(file: File): Promise<string> {
     reader.onerror = () => reject(new Error("No se pudo leer la fotografía."));
     reader.readAsDataURL(file);
   });
+}
+
+export function parseIdentificationResult(rawJson: string, today: Date = new Date()) {
+  const parsed: unknown = JSON.parse(rawJson);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("La respuesta de IA no tuvo el formato esperado.");
+  }
+  const nombre = "nombre" in parsed && typeof parsed.nombre === "string" ? parsed.nombre.trim() : "";
+  const direccion = "direccion" in parsed && typeof parsed.direccion === "string" ? parsed.direccion.trim() : "";
+  const fecha = "fecha_nacimiento" in parsed && typeof parsed.fecha_nacimiento === "string" ? parsed.fecha_nacimiento.trim() : "";
+  return { nombre, direccion, fecha_nacimiento: validarFechaNacimiento(fecha, today) ? "" : fecha };
 }

@@ -25,3 +25,9 @@
 - [x] Agregar la columna en la base de datos.
 - [x] Mostrar el campo en el formulario de registro y guardarlo.
 - [x] Probar la validación de la fecha y compilar.
+
+# Fotografía y autorrelleno con IA
+- [x] Analizar automáticamente la foto tomada y conservarla para guardar con el cliente.
+- [x] Extraer nombre completo y fecha de nacimiento sin inventar datos ilegibles.
+- [x] Ejecutar las pruebas de extracción, fechas y captura automática.
+- [ ] Verificar el escaneo real en pantalla: no hay sesión del solicitante; la cuenta temporal fue rechazada anteriormente.

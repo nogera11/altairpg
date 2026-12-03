@@ -34,3 +34,4 @@ use the editor.
 - Scope daily-route reads by the selected client's owner from the server-authorized team and include viewer/owner IDs in query keys; database policies enforce access while counters and optimized trips share the same filtered data.
 - Derive reconciliation comparisons from the same RLS-visible loan payments, grouped by payment collector and local calendar date; load worker names through the authorized team function and key queries by viewer to prevent mixed-session summaries.
 - Treat zero payments as persisted no-collection visits in the shared loan-progress calculation so route and portfolio states agree without inflating collections.
+- Pass the freshly captured identification file directly to the authenticated scanner and validate extracted birth dates with the shared client validator; this avoids stale photo scans and invalid form dates.

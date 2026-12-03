@@ -140,7 +140,8 @@ function NuevoPrestamoPage() {
     onSuccess: (result) => {
       if (result.nombre) setNombre(result.nombre);
       if (result.direccion) setDireccion(result.direccion);
-      if (result.nombre || result.direccion) {
+      if (result.fecha_nacimiento) setFechaNacimiento(result.fecha_nacimiento);
+      if (result.nombre || result.direccion || result.fecha_nacimiento) {
         toast.success("Datos de la credencial rellenados. Verifica que estén correctos.");
       } else {
         toast.error("No se pudieron leer datos claros de la credencial. Intenta con otra foto.");
@@ -215,6 +216,7 @@ function NuevoPrestamoPage() {
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (scanCredential.isPending) return;
     if (clientMode === "new" && !nombre.trim()) {
       toast.error("Ingresa el nombre del cliente");
       return;
@@ -275,7 +277,7 @@ function NuevoPrestamoPage() {
         </div>
 
         {clientMode === "new" ? (
-          <fieldset disabled={createLoan.isPending || Boolean(savedClientId.current)} className="space-y-3">
+          <fieldset disabled={createLoan.isPending || scanCredential.isPending || Boolean(savedClientId.current)} className="space-y-3">
             <div className="space-y-1.5">
               <Label htmlFor="cliente-tipo-negocio" className="text-sm font-semibold">Tipo de negocio</Label>
               <Input
@@ -355,9 +357,7 @@ function NuevoPrestamoPage() {
               file={identificationFile}
               onChange={setIdentificationFile}
               disabled={createLoan.isPending || Boolean(savedClientId.current)}
-              onScan={() => {
-                if (identificationFile) scanCredential.mutate(identificationFile);
-              }}
+              onScan={(file) => scanCredential.mutate(file)}
               scanning={scanCredential.isPending}
             />
           </fieldset>
@@ -444,7 +444,7 @@ function NuevoPrestamoPage() {
 
       <Button
         type="submit"
-        disabled={createLoan.isPending}
+        disabled={createLoan.isPending || scanCredential.isPending}
         className="h-14 w-full rounded-2xl text-base font-bold"
       >
         {createLoan.isPending ? "Guardando préstamo..." : "Guardar Préstamo"}
