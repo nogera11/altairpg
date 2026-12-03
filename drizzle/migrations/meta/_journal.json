@@ -22,6 +22,13 @@
       "when": 1796317162453,
       "tag": "0002_simplify_user_signup_role_only",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796319780999,
+      "tag": "0003_restrict_profiles_select_rls",
+      "breakpoints": true
     }
   ]
 }
