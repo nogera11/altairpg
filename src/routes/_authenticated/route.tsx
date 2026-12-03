@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BarChart3, ListChecks, LogOut, PlusCircle } from "lucide-react";
+import { BarChart3, ListChecks, LogOut, PlusCircle, Shield } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 
@@ -45,6 +45,7 @@ function AuthenticatedLayout() {
     { to: "/ruta" as const, label: "Ruta", icon: ListChecks },
     { to: "/nuevo-prestamo" as const, label: "Nuevo", icon: PlusCircle },
     { to: "/resumen" as const, label: "Resumen", icon: BarChart3 },
+    ...(role === "admin" ? [{ to: "/admin" as const, label: "Admin", icon: Shield }] : []),
   ];
 
   return (
@@ -83,7 +84,13 @@ function AuthenticatedLayout() {
         aria-label="Navegación principal"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/98 pb-[env(safe-area-inset-bottom)] shadow-lg"
       >
-        <div className="mx-auto grid max-w-lg grid-cols-3 gap-1 px-2 py-2">
+        <div
+          className={
+            navItems.length === 4
+              ? "mx-auto grid max-w-lg grid-cols-4 gap-1 px-2 py-2"
+              : "mx-auto grid max-w-lg grid-cols-3 gap-1 px-2 py-2"
+          }
+        >
           {navItems.map(({ to, label, icon: Icon }) => {
             const active = pathname === to;
             return (

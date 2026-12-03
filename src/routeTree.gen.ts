@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedNuevoPrestamoRouteImport } from './routes/_authenticated/nuevo-prestamo'
 import { Route as AuthenticatedResumenRouteImport } from './routes/_authenticated/resumen'
 import { Route as AuthenticatedRutaRouteImport } from './routes/_authenticated/ruta'
@@ -36,6 +37,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedNuevoPrestamoRoute =
   AuthenticatedNuevoPrestamoRouteImport.update({
     id: '/nuevo-prestamo',
@@ -57,6 +63,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/admin': typeof AuthenticatedAdminRoute
   '/nuevo-prestamo': typeof AuthenticatedNuevoPrestamoRoute
   '/resumen': typeof AuthenticatedResumenRoute
   '/ruta': typeof AuthenticatedRutaRoute
@@ -65,6 +72,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/admin': typeof AuthenticatedAdminRoute
   '/nuevo-prestamo': typeof AuthenticatedNuevoPrestamoRoute
   '/resumen': typeof AuthenticatedResumenRoute
   '/ruta': typeof AuthenticatedRutaRoute
@@ -75,6 +83,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/nuevo-prestamo': typeof AuthenticatedNuevoPrestamoRoute
   '/_authenticated/resumen': typeof AuthenticatedResumenRoute
   '/_authenticated/ruta': typeof AuthenticatedRutaRoute
@@ -82,16 +91,29 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/auth' | '/reset-password' | '/nuevo-prestamo' | '/resumen' | '/ruta'
+    | '/'
+    | '/auth'
+    | '/reset-password'
+    | '/admin'
+    | '/nuevo-prestamo'
+    | '/resumen'
+    | '/ruta'
   fileRoutesByTo: FileRoutesByTo
   to:
-    '/' | '/auth' | '/reset-password' | '/nuevo-prestamo' | '/resumen' | '/ruta'
+    | '/'
+    | '/auth'
+    | '/reset-password'
+    | '/admin'
+    | '/nuevo-prestamo'
+    | '/resumen'
+    | '/ruta'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
     | '/reset-password'
+    | '/_authenticated/admin'
     | '/_authenticated/nuevo-prestamo'
     | '/_authenticated/resumen'
     | '/_authenticated/ruta'
@@ -134,6 +156,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/nuevo-prestamo': {
       id: '/_authenticated/nuevo-prestamo'
       path: '/nuevo-prestamo'
@@ -159,12 +188,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedNuevoPrestamoRoute: typeof AuthenticatedNuevoPrestamoRoute
   AuthenticatedResumenRoute: typeof AuthenticatedResumenRoute
   AuthenticatedRutaRoute: typeof AuthenticatedRutaRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedNuevoPrestamoRoute: AuthenticatedNuevoPrestamoRoute,
   AuthenticatedResumenRoute: AuthenticatedResumenRoute,
   AuthenticatedRutaRoute: AuthenticatedRutaRoute,
