@@ -28,3 +28,5 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Store client identification images in private Storage with owner/manager-scoped read policies and only store their object paths on clients; sensitive documents must never use public URLs.

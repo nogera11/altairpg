@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { LocateFixed, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,6 +10,8 @@ import { calculateLoanSummary, formatCurrency } from "@/lib/loans";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { IdentificationPhoto } from "@/components/identification-photo";
+import { IDENTIFICATION_BUCKET } from "@/lib/identification";
 
 export const Route = createFileRoute("/_authenticated/nuevo-prestamo")({
   head: () => ({
@@ -39,6 +41,8 @@ function NuevoPrestamoPage() {
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [gpsStatus, setGpsStatus] = useState<"idle" | "loading" | "ok" | "error">("idle");
   const [gpsMessage, setGpsMessage] = useState("");
+  const [identificationFile, setIdentificationFile] = useState<File | null>(null);
+  const savedClientId = useRef<string | null>(null);
 
   const [monto, setMonto] = useState("1000");
   const [interes, setInteres] = useState("20");
@@ -96,10 +100,25 @@ function NuevoPrestamoPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("clientes")
-        .select("id, nombre, telefono")
+        .select("id, nombre, telefono, identificacion_path")
         .order("nombre", { ascending: true });
       if (error) throw error;
       return data ?? [];
+    },
+  });
+
+  const selectedIdentification = clientMode === "existing"
+    ? clients.find((client) => client.id === selectedClientId)?.identificacion_path
+    : null;
+  const { data: identificationUrl } = useQuery({
+    queryKey: ["client-identification", selectedIdentification],
+    enabled: Boolean(selectedIdentification),
+    staleTime: 60_000,
+    queryFn: async () => {
+      if (!selectedIdentification) return null;
+      const { data, error } = await supabase.storage.from(IDENTIFICATION_BUCKET).createSignedUrl(selectedIdentification, 300);
+      if (error) throw error;
+      return data.signedUrl;
     },
   });
 
@@ -112,21 +131,37 @@ function NuevoPrestamoPage() {
     mutationFn: async () => {
       let clienteId = selectedClientId;
 
-      if (clientMode === "new") {
+      if (clientMode === "new" && savedClientId.current) {
+        clienteId = savedClientId.current;
+      } else if (clientMode === "new") {
+        const id = crypto.randomUUID();
+        let identificationPath: string | null = null;
+        if (identificationFile) {
+          const extension = identificationFile.type === "image/png" ? "png" : identificationFile.type === "image/webp" ? "webp" : "jpg";
+          identificationPath = `${user.id}/${id}/${crypto.randomUUID()}.${extension}`;
+          const { error } = await supabase.storage.from(IDENTIFICATION_BUCKET).upload(identificationPath, identificationFile, { contentType: identificationFile.type, upsert: false });
+          if (error) throw new Error("No se pudo guardar la fotografía. Inténtalo nuevamente.");
+        }
         const { data: newClient, error: clientError } = await supabase
           .from("clientes")
           .insert({
+            id,
             nombre: nombre.trim(),
             telefono: telefono.trim(),
             direccion: direccion.trim(),
             latitud: coords?.lat ?? null,
             longitud: coords?.lng ?? null,
             created_by: user.id,
+            identificacion_path: identificationPath,
           })
           .select("id")
           .single();
-        if (clientError) throw clientError;
+        if (clientError) {
+          if (identificationPath) await supabase.storage.from(IDENTIFICATION_BUCKET).remove([identificationPath]);
+          throw clientError;
+        }
         clienteId = newClient.id;
+        savedClientId.current = clienteId;
       }
 
       const { error: loanError } = await supabase.from("prestamos").insert({
@@ -147,8 +182,8 @@ function NuevoPrestamoPage() {
       void queryClient.invalidateQueries({ queryKey: ["resumen-data"] });
       void navigate({ to: "/ruta" });
     },
-    onError: () => {
-      toast.error("No se pudo guardar el préstamo");
+    onError: (error) => {
+      toast.error(error.message || "No se pudo guardar el préstamo");
     },
   });
 
@@ -207,7 +242,7 @@ function NuevoPrestamoPage() {
         </div>
 
         {clientMode === "new" ? (
-          <div className="space-y-3">
+          <fieldset disabled={createLoan.isPending || Boolean(savedClientId.current)} className="space-y-3">
             <div className="space-y-1.5">
               <Label htmlFor="cliente-nombre" className="text-sm font-semibold">Nombre completo</Label>
               <Input
@@ -262,7 +297,8 @@ function NuevoPrestamoPage() {
                 {gpsStatus === "loading" ? "Buscando..." : coords ? "Actualizar" : "Reintentar"}
               </Button>
             </div>
-          </div>
+            <IdentificationPhoto file={identificationFile} onChange={setIdentificationFile} disabled={createLoan.isPending || Boolean(savedClientId.current)} />
+          </fieldset>
         ) : (
           <div className="space-y-1.5">
             <Label htmlFor="cliente-existente" className="text-sm font-semibold">Selecciona un cliente</Label>
@@ -280,6 +316,7 @@ function NuevoPrestamoPage() {
                 </option>
               ))}
             </select>
+            {identificationUrl && <img src={identificationUrl} alt="Identificación guardada del cliente" className="aspect-[4/3] w-full rounded-lg border border-border bg-muted object-contain" />}
           </div>
         )}
       </section>

@@ -1,0 +1,4 @@
+ALTER TABLE public.clientes ADD COLUMN IF NOT EXISTS identificacion_path text;
+CREATE POLICY "Subir identificaciones propias" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'identificaciones-clientes' AND (storage.foldername(name))[1] = auth.uid()::text AND public.is_staff(auth.uid()));
+CREATE POLICY "Ver identificaciones de clientes autorizados" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'identificaciones-clientes' AND EXISTS (SELECT 1 FROM public.clientes c WHERE c.identificacion_path = storage.objects.name AND (c.created_by = auth.uid() OR public.has_role(auth.uid(), 'admin'::public.app_role) OR (public.has_role(auth.uid(), 'admin_ruta'::public.app_role) AND public.is_managed_by(c.created_by, auth.uid())))));
+CREATE POLICY "Retirar identificaciones propias" ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'identificaciones-clientes' AND (storage.foldername(name))[1] = auth.uid()::text);
