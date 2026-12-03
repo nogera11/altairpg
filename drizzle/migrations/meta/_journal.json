@@ -29,6 +29,13 @@
       "when": 1796319780999,
       "tag": "0003_restrict_profiles_select_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796320200852,
+      "tag": "0004_isolate_clientes_per_worker_rls",
+      "breakpoints": true
     }
   ]
 }
