@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { AlertTriangle, Clock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,6 +11,8 @@ import {
   getLocalDateKey,
 } from "@/lib/loans";
 import { Button } from "@/components/ui/button";
+import { listTeamMembers } from "@/lib/admin.functions";
+import { summarizeCollections } from "@/lib/collection-summary";
 
 export const Route = createFileRoute("/_authenticated/resumen")({
   head: () => ({
@@ -35,11 +38,26 @@ function formatDateTime(iso: string): string {
 }
 
 function ResumenPage() {
+  const { user } = Route.useRouteContext();
+  const runListTeam = useServerFn(listTeamMembers);
   const [view, setView] = useState<"resumen" | "cuadre">("resumen");
   const [tab, setTab] = useState<"pagos" | "atrasados">("pagos");
+  const { data: role } = useQuery({
+    queryKey: ["user-role", user.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", user.id).maybeSingle();
+      if (error) throw error;
+      return data?.role ?? "cobrador";
+    },
+  });
+  const { data: team = [], isError: teamError, refetch: refetchTeam } = useQuery({
+    queryKey: ["admin-team", user.id],
+    enabled: view === "cuadre" && (role === "admin" || role === "admin_ruta"),
+    queryFn: () => runListTeam(),
+  });
 
-  const { data, isLoading } = useQuery({
-    queryKey: ["resumen-data"],
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ["resumen-data", user.id],
     queryFn: async () => {
       const [pagosRes, prestamosRes] = await Promise.all([
         supabase
@@ -50,7 +68,7 @@ function ResumenPage() {
         supabase
           .from("prestamos")
           .select(
-            "id, monto, total, cuota_diaria, plazo_dias, fecha_inicio, clientes(nombre, telefono), pagos(monto, created_at)",
+            "id, monto, total, cuota_diaria, plazo_dias, fecha_inicio, clientes(nombre, telefono), pagos(monto, created_at, cobrador_id)",
           ),
       ]);
 
@@ -58,15 +76,15 @@ function ResumenPage() {
       if (prestamosRes.error) throw prestamosRes.error;
 
       const todayKey = getLocalDateKey();
-      let totalHoy = 0;
-      let conteoHoy = 0;
+      const collectionPayments = (prestamosRes.data ?? []).flatMap((row) =>
+        (row.pagos ?? []).map((payment) => ({ ...payment, monto: Number(payment.monto) })),
+      );
+      const todayPayments = collectionPayments.filter((payment) => getLocalDateKey(new Date(payment.created_at)) === todayKey);
+      const totalHoy = todayPayments.reduce((sum, payment) => sum + payment.monto, 0);
+      const conteoHoy = todayPayments.length;
 
       const pagos = (pagosRes.data ?? []).map((p) => {
         const monto = Number(p.monto);
-        if (getLocalDateKey(new Date(p.created_at)) === todayKey) {
-          totalHoy += monto;
-          conteoHoy += 1;
-        }
         return {
           id: p.id,
           monto,
@@ -110,7 +128,7 @@ function ResumenPage() {
         })),
       );
 
-      return { totalHoy, conteoHoy, pagos, atrasados, cuadre };
+      return { totalHoy, conteoHoy, pagos, atrasados, cuadre, collectionPayments };
     },
   });
 
@@ -119,6 +137,14 @@ function ResumenPage() {
   const pagos = data?.pagos ?? [];
   const atrasados = data?.atrasados ?? [];
   const cuadre = data?.cuadre;
+  const collections = summarizeCollections(
+    data?.collectionPayments ?? [],
+    role === "cobrador" ? [user.id] : team.filter((worker) => worker.role === "cobrador").map((worker) => worker.userId),
+  );
+  const workerNames = new Map(team.map((worker) => [worker.userId, worker.username]));
+  const dayLabel = (date: string) => new Intl.DateTimeFormat("es-MX", {
+    weekday: "short", day: "2-digit", month: "short",
+  }).format(new Date(`${date}T12:00:00`));
 
   return (
     <div className="space-y-4">
@@ -148,6 +174,11 @@ function ResumenPage() {
           {[1, 2, 3].map((n) => (
             <div key={n} className="h-20 animate-pulse rounded-2xl border border-border bg-card" />
           ))}
+        </div>
+      ) : isError ? (
+        <div className="py-6 text-center">
+          <p className="text-destructive">No se pudo cargar el resumen.</p>
+          <Button variant="outline" className="mt-3" onClick={() => refetch()}>Reintentar</Button>
         </div>
       ) : view === "cuadre" ? (
         <div className="space-y-3">
@@ -233,6 +264,48 @@ function ResumenPage() {
               {cuadre?.clientesAlCorriente ?? 0} clientes al corriente
             </p>
           </div>
+          <section className="border-t border-border pt-5">
+            <h2 className="text-lg font-bold text-foreground">Cobros de los últimos 7 días</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {dayLabel(collections.days[0]?.id ?? getLocalDateKey())} — {dayLabel(getLocalDateKey())}
+            </p>
+            <div className="mt-4 grid gap-6 md:grid-cols-2">
+              <section className="min-w-0">
+                <h3 className="mb-2 font-bold text-foreground">Por cobrador</h3>
+                {teamError && (
+                  <div className="mb-3 text-sm text-destructive">
+                    No se pudieron cargar los nombres del equipo.
+                    <Button variant="outline" size="sm" className="mt-2" onClick={() => refetchTeam()}>Reintentar</Button>
+                  </div>
+                )}
+                {collections.workers.length === 0 ? (
+                  <p className="py-4 text-sm text-muted-foreground">Sin cobros ni cobradores disponibles.</p>
+                ) : collections.workers.map((worker) => (
+                  <div key={worker.id} className="flex items-center justify-between gap-3 border-b border-border py-3">
+                    <div className="min-w-0">
+                      <p className="break-words font-semibold text-foreground">
+                        {workerNames.get(worker.id) ?? (worker.id === user.id ? "Mis cobros" : worker.id === "unassigned" ? "Sin cobrador asignado" : "Cobrador")}
+                      </p>
+                      <p className="text-xs text-muted-foreground">{worker.count} {worker.count === 1 ? "abono" : "abonos"}</p>
+                    </div>
+                    <p className="shrink-0 font-bold tabular-nums text-success">{formatCurrency(worker.total)}</p>
+                  </div>
+                ))}
+              </section>
+              <section className="min-w-0">
+                <h3 className="mb-2 font-bold text-foreground">Por día</h3>
+                {collections.days.map((day) => (
+                  <div key={day.id} className="flex items-center justify-between gap-3 border-b border-border py-3">
+                    <div className="min-w-0">
+                      <p className="font-semibold capitalize text-foreground">{dayLabel(day.id)}</p>
+                      <p className="text-xs text-muted-foreground">{day.count} {day.count === 1 ? "abono" : "abonos"}</p>
+                    </div>
+                    <p className="shrink-0 font-bold tabular-nums text-success">{formatCurrency(day.total)}</p>
+                  </div>
+                ))}
+              </section>
+            </div>
+          </section>
         </div>
       ) : (
         <>
