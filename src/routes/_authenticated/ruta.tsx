@@ -355,8 +355,8 @@ function RutaDelDiaPage() {
     e.preventDefault();
     if (!selectedLoan) return;
     const monto = Number(abonoAmount);
-    if (!Number.isFinite(monto) || monto <= 0) {
-      toast.error("Ingresa un monto mayor a cero");
+    if (abonoAmount.trim() === "" || !Number.isFinite(monto) || monto < 0) {
+      toast.error("Ingresa un monto de cero o mayor");
       return;
     }
     if (monto > selectedLoan.saldoRestante + 0.01) {
@@ -578,7 +578,7 @@ function RutaDelDiaPage() {
                 type="number"
                 inputMode="decimal"
                 step="0.01"
-                min="0.01"
+                min="0"
                 value={abonoAmount}
                 onChange={(e) => setAbonoAmount(e.target.value)}
                 className="h-14 rounded-xl text-2xl font-bold tabular-nums"

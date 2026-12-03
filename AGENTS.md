@@ -33,3 +33,4 @@ use the editor.
 - Open admin identification previews in an on-demand dialog using short-lived signed URLs; portfolio lists must not eagerly load private documents.
 - Scope daily-route reads by the selected client's owner from the server-authorized team and include viewer/owner IDs in query keys; database policies enforce access while counters and optimized trips share the same filtered data.
 - Derive reconciliation comparisons from the same RLS-visible loan payments, grouped by payment collector and local calendar date; load worker names through the authorized team function and key queries by viewer to prevent mixed-session summaries.
+- Treat zero payments as persisted no-collection visits in the shared loan-progress calculation so route and portfolio states agree without inflating collections.

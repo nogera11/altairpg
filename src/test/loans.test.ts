@@ -2,6 +2,30 @@ import { describe, expect, it } from "vitest";
 import { computeCuadreGeneral, computeLoanProgress, computeWorkerPortfolioStats, calculateLoanSummary } from "@/lib/loans";
 
 describe("ALTAiR loan calculations", () => {
+  const visitLoan = { total: 1200, cuota_diaria: 60, plazo_dias: 20, fecha_inicio: "2026-12-10" };
+  const visitDate = new Date(2026, 11, 10, 12);
+
+  it("marks a zero payment today as overdue without reducing the balance or increasing collections", () => {
+    const result = computeLoanProgress(visitLoan, [{ monto: 0, created_at: visitDate.toISOString() }], visitDate);
+    expect(result.estaAtrasado).toBe(true);
+    expect(result.diasAtraso).toBe(1);
+    expect(result.saldoRestante).toBe(1200);
+    expect(result.totalPagado).toBe(0);
+    expect(result.pagadoHoy).toBe(0);
+  });
+
+  it("leaves an unvisited loan pending rather than overdue", () => {
+    expect(computeLoanProgress(visitLoan, [], visitDate).estaAtrasado).toBe(false);
+  });
+
+  it("does not mark a zero visit overdue if a positive payment is also registered today", () => {
+    const payments = [0, 60].map((monto) => ({ monto, created_at: visitDate.toISOString() }));
+    const result = computeLoanProgress(visitLoan, payments, visitDate);
+    expect(result.estaAtrasado).toBe(false);
+    expect(result.pagadoHoy).toBe(60);
+    expect(result.saldoRestante).toBe(1140);
+  });
+
   it("calculates total with interest and daily installment", () => {
     const res = calculateLoanSummary(1000, 20, 20);
     expect(res.total).toBe(1200);

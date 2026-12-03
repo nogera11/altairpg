@@ -48,12 +48,14 @@ export function computeLoanProgress(
   const todayKey = getLocalDateKey(now);
   let totalPagado = 0;
   let pagadoHoy = 0;
+  let visitaSinCobroHoy = false;
 
   for (const p of pagos) {
     const monto = Number(p.monto) || 0;
     totalPagado += monto;
     if (getLocalDateKey(new Date(p.created_at)) === todayKey) {
       pagadoHoy += monto;
+      if (monto === 0) visitaSinCobroHoy = true;
     }
   }
 
@@ -75,9 +77,9 @@ export function computeLoanProgress(
     Math.round(diasTranscurridos * Number(loan.cuota_diaria) * 100) / 100,
   );
   const deficit = Math.max(0, esperadoHastaHoy - totalPagado);
-  const estaAtrasado = saldoRestante > 0 && deficit > 0.01;
+  const estaAtrasado = saldoRestante > 0 && (deficit > 0.01 || (visitaSinCobroHoy && pagadoHoy === 0));
   const diasAtraso =
-    estaAtrasado && loan.cuota_diaria > 0 ? Math.max(1, Math.ceil(deficit / loan.cuota_diaria)) : 0;
+    estaAtrasado ? Math.max(1, loan.cuota_diaria > 0 ? Math.ceil(deficit / loan.cuota_diaria) : 0) : 0;
 
   return {
     saldoRestante,

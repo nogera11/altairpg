@@ -14,3 +14,9 @@
 - [x] Cambiar el título "Total prestado" a "Total a Cobrar".
 - [x] Mostrar la suma del cobro del día en esa tarjeta.
 - [ ] Comprobarlo en pantalla con la sesión del usuario.
+
+# Abono de cero
+- [x] Permitir guardar cero y conservar el rechazo de montos negativos.
+- [x] Marcar como atrasado cuando hay visita sin cobro hoy, sin cambiar el saldo.
+- [x] Ejecutar las pruebas de cálculo (9 aprobadas) y comprobar la restricción de montos; compilación correcta.
+- [ ] Verificar el registro en pantalla: bloqueado por rechazo de la cuenta temporal de prueba.
