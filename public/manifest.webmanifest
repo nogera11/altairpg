@@ -1,0 +1,18 @@
+{
+  "name": "ALTAiR — Préstamos y Cobro Diario",
+  "short_name": "ALTAiR",
+  "description": "Gestión de préstamos con cobro diario, ruta de cobradores e historial de abonos.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#1d4ed8",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

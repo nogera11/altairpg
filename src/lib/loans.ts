@@ -1,0 +1,91 @@
+export function calculateLoanSummary(monto: number, interes: number, plazoDias: number) {
+  const safeMonto = Number.isFinite(monto) && monto > 0 ? monto : 0;
+  const safeInteres = Number.isFinite(interes) && interes >= 0 ? interes : 0;
+  const safePlazo = Number.isFinite(plazoDias) && plazoDias > 0 ? Math.floor(plazoDias) : 1;
+
+  const total = Math.round(safeMonto * (1 + safeInteres / 100) * 100) / 100;
+  const cuotaDiaria = Math.round((total / safePlazo) * 100) / 100;
+
+  return { total, cuotaDiaria };
+}
+
+export function formatCurrency(value: number): string {
+  return new Intl.NumberFormat("es-MX", {
+    style: "currency",
+    currency: "MXN",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value);
+}
+
+export function getLocalDateKey(date: Date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export interface LoanProgress {
+  saldoRestante: number;
+  totalPagado: number;
+  pagadoHoy: number;
+  diasTranscurridos: number;
+  esperadoHastaHoy: number;
+  estaAtrasado: boolean;
+  diasAtraso: number;
+}
+
+export function computeLoanProgress(
+  loan: {
+    total: number;
+    cuota_diaria: number;
+    plazo_dias: number;
+    fecha_inicio: string;
+  },
+  pagos: Array<{ monto: number; created_at: string }>,
+  now: Date = new Date(),
+): LoanProgress {
+  const todayKey = getLocalDateKey(now);
+  let totalPagado = 0;
+  let pagadoHoy = 0;
+
+  for (const p of pagos) {
+    const monto = Number(p.monto) || 0;
+    totalPagado += monto;
+    if (getLocalDateKey(new Date(p.created_at)) === todayKey) {
+      pagadoHoy += monto;
+    }
+  }
+
+  const saldoRestante = Math.max(0, Math.round((Number(loan.total) - totalPagado) * 100) / 100);
+
+  const startParts = loan.fecha_inicio.split("-").map(Number);
+  const startDate = new Date(
+    startParts[0] ?? now.getFullYear(),
+    (startParts[1] ?? now.getMonth() + 1) - 1,
+    startParts[2] ?? now.getDate(),
+  );
+  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffDays = Math.floor((todayMidnight.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+  const diasTranscurridos = Math.max(0, Math.min(loan.plazo_dias, diffDays));
+
+  // Expected amount up to yesterday/today based on elapsed days
+  const esperadoHastaHoy = Math.min(
+    Number(loan.total),
+    Math.round(diasTranscurridos * Number(loan.cuota_diaria) * 100) / 100,
+  );
+  const deficit = Math.max(0, esperadoHastaHoy - totalPagado);
+  const estaAtrasado = saldoRestante > 0 && deficit > 0.01;
+  const diasAtraso =
+    estaAtrasado && loan.cuota_diaria > 0 ? Math.max(1, Math.ceil(deficit / loan.cuota_diaria)) : 0;
+
+  return {
+    saldoRestante,
+    totalPagado: Math.round(totalPagado * 100) / 100,
+    pagadoHoy: Math.round(pagadoHoy * 100) / 100,
+    diasTranscurridos,
+    esperadoHastaHoy,
+    estaAtrasado,
+    diasAtraso,
+  };
+}

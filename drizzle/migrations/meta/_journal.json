@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796317024429,
+      "tag": "0000_prestamos_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796317037299,
+      "tag": "0001_default_cobrador_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796317162453,
+      "tag": "0002_simplify_user_signup_role_only",
+      "breakpoints": true
+    }
+  ]
+}
