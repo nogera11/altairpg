@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { LocateFixed, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { calculateLoanSummary, formatCurrency } from "@/lib/loans";
@@ -32,10 +33,47 @@ function NuevoPrestamoPage() {
   const [nombre, setNombre] = useState("");
   const [telefono, setTelefono] = useState("");
   const [direccion, setDireccion] = useState("");
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [gpsStatus, setGpsStatus] = useState<"idle" | "loading" | "ok" | "error">("idle");
+  const [gpsMessage, setGpsMessage] = useState("");
 
   const [monto, setMonto] = useState("1000");
   const [interes, setInteres] = useState("20");
   const [plazoDias, setPlazoDias] = useState("20");
+
+  const captureGps = useCallback(() => {
+    if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
+      setGpsStatus("error");
+      setGpsMessage("Este dispositivo no soporta geolocalización GPS.");
+      return;
+    }
+    setGpsStatus("loading");
+    setGpsMessage("Obteniendo ubicación GPS actual...");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = Math.round(pos.coords.latitude * 1_000_000) / 1_000_000;
+        const lng = Math.round(pos.coords.longitude * 1_000_000) / 1_000_000;
+        setCoords({ lat, lng });
+        setGpsStatus("ok");
+        setGpsMessage(`${lat.toFixed(6)}, ${lng.toFixed(6)}`);
+      },
+      (err) => {
+        setGpsStatus("error");
+        if (err.code === err.PERMISSION_DENIED) {
+          setGpsMessage("Permiso de ubicación denegado. Actívalo y toca Reintentar.");
+        } else {
+          setGpsMessage("No se pudo obtener la ubicación GPS. Toca Reintentar.");
+        }
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+    );
+  }, []);
+
+  useEffect(() => {
+    if (clientMode === "new" && gpsStatus === "idle") {
+      captureGps();
+    }
+  }, [clientMode, gpsStatus, captureGps]);
 
   const { data: clients = [] } = useQuery({
     queryKey: ["clientes-list"],
@@ -65,6 +103,8 @@ function NuevoPrestamoPage() {
             nombre: nombre.trim(),
             telefono: telefono.trim(),
             direccion: direccion.trim(),
+            latitud: coords?.lat ?? null,
+            longitud: coords?.lng ?? null,
             created_by: user.id,
           })
           .select("id")
@@ -183,6 +223,28 @@ function NuevoPrestamoPage() {
                 placeholder="Calle, número y referencia"
                 className="h-13 rounded-xl text-base"
               />
+            </div>
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-muted/50 p-3">
+              <div className="min-w-0">
+                <p className="inline-flex items-center gap-1.5 text-xs font-bold text-foreground">
+                  <MapPin className="h-3.5 w-3.5 text-primary" />
+                  Ubicación GPS
+                </p>
+                <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                  {gpsMessage || "Sin capturar"}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={gpsStatus === "loading"}
+                onClick={captureGps}
+                className="h-10 shrink-0 gap-1.5 rounded-xl px-3 text-xs font-bold"
+              >
+                <LocateFixed className="h-3.5 w-3.5" />
+                {gpsStatus === "loading" ? "Buscando..." : coords ? "Actualizar" : "Reintentar"}
+              </Button>
             </div>
           </div>
         ) : (

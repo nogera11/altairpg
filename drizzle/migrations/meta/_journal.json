@@ -57,6 +57,13 @@
       "when": 1796322597046,
       "tag": "0007_create_comentarios_cobro",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796322907244,
+      "tag": "0008_add_cliente_gps_location",
+      "breakpoints": true
     }
   ]
 }

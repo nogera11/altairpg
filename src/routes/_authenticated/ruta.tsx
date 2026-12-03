@@ -52,6 +52,8 @@ interface RutaLoanItem {
   clienteNombre: string;
   clienteTelefono: string;
   clienteDireccion: string;
+  clienteLatitud: number | null;
+  clienteLongitud: number | null;
   cuotaDiaria: number;
   saldoRestante: number;
   pagadoHoy: number;
@@ -76,7 +78,7 @@ function RutaDelDiaPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("prestamos")
-        .select("id, total, cuota_diaria, plazo_dias, fecha_inicio, clientes(id, nombre, telefono, direccion, comentarios_cobro(id, situacion, mensaje_generado, calificacion, etiqueta_calificacion, created_at)), pagos(monto, created_at)")
+        .select("id, total, cuota_diaria, plazo_dias, fecha_inicio, clientes(id, nombre, telefono, direccion, latitud, longitud, comentarios_cobro(id, situacion, mensaje_generado, calificacion, etiqueta_calificacion, created_at)), pagos(monto, created_at)")
         .order("created_at", { ascending: false });
       if (error) throw error;
 
@@ -114,6 +116,8 @@ function RutaDelDiaPage() {
           clienteNombre: cliente.nombre,
           clienteTelefono: cliente.telefono,
           clienteDireccion: cliente.direccion,
+          clienteLatitud: cliente.latitud,
+          clienteLongitud: cliente.longitud,
           cuotaDiaria: Number(row.cuota_diaria),
           saldoRestante: progress.saldoRestante,
           pagadoHoy: progress.pagadoHoy,
@@ -291,6 +295,17 @@ function RutaDelDiaPage() {
                         <MapPin className="h-3.5 w-3.5 shrink-0" />
                         {item.clienteDireccion}
                       </span>
+                    )}
+                    {item.clienteLatitud !== null && item.clienteLongitud !== null && (
+                      <a
+                        href={`https://www.google.com/maps?q=${item.clienteLatitud},${item.clienteLongitud}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-semibold text-primary underline underline-offset-2"
+                      >
+                        <MapPin className="h-3.5 w-3.5 shrink-0" />
+                        Ver en mapa
+                      </a>
                     )}
                     {item.promedioComentarios !== null && (
                       <span className="inline-flex items-center gap-1 font-semibold text-primary">
