@@ -4,3 +4,8 @@
 - [x] Mostrar los cobros diarios de los últimos siete días.
 - [x] Probar los cálculos: seis pruebas aprobadas y compilación correcta.
 - [ ] Comprobar la pantalla con datos reales: bloqueado por falta de sesión autorizada; se rechazó la cuenta temporal.
+
+# Etiqueta "Pendiente" en Ruta
+- [x] Pintar el fondo de la etiqueta en naranja.
+- [x] Dejar el naranja más tenue.
+- [ ] Comprobar el color en pantalla con una sesión de cobrador.

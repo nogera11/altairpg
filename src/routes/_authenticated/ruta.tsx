@@ -513,7 +513,7 @@ function RutaDelDiaPage() {
                     Atrasado {item.diasAtraso}d
                   </span>
                 ) : (
-                  <span className="shrink-0 rounded-full bg-warning px-2.5 py-1 text-xs font-bold text-warning-foreground">
+                  <span className="shrink-0 rounded-full bg-warning/25 px-2.5 py-1 text-xs font-bold text-warning-foreground">
                     Pendiente
                   </span>
                 )}
