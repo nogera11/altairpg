@@ -1,0 +1,1 @@
+ALTER TABLE public.clientes ADD COLUMN IF NOT EXISTS tipo_negocio text NOT NULL DEFAULT '';

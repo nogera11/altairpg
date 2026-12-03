@@ -35,6 +35,7 @@ function NuevoPrestamoPage() {
 
   const [clientMode, setClientMode] = useState<"new" | "existing">("new");
   const [selectedClientId, setSelectedClientId] = useState("");
+  const [tipoNegocio, setTipoNegocio] = useState("");
   const [nombre, setNombre] = useState("");
   const [telefono, setTelefono] = useState("");
   const [direccion, setDireccion] = useState("");
@@ -146,6 +147,7 @@ function NuevoPrestamoPage() {
           .from("clientes")
           .insert({
             id,
+            tipo_negocio: tipoNegocio.trim(),
             nombre: nombre.trim(),
             telefono: telefono.trim(),
             direccion: direccion.trim(),
@@ -243,6 +245,16 @@ function NuevoPrestamoPage() {
 
         {clientMode === "new" ? (
           <fieldset disabled={createLoan.isPending || Boolean(savedClientId.current)} className="space-y-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="cliente-tipo-negocio" className="text-sm font-semibold">Tipo de negocio</Label>
+              <Input
+                id="cliente-tipo-negocio"
+                value={tipoNegocio}
+                onChange={(e) => setTipoNegocio(e.target.value)}
+                placeholder="Ej. Abarrotes, papelería, restaurante"
+                className="h-13 rounded-xl text-base"
+              />
+            </div>
             <div className="space-y-1.5">
               <Label htmlFor="cliente-nombre" className="text-sm font-semibold">Nombre completo</Label>
               <Input

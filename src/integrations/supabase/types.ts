@@ -25,6 +25,7 @@ export type Database = {
           longitud: number | null
           nombre: string
           telefono: string
+          tipo_negocio: string
         }
         ComputedFields: never
         Insert: {
@@ -37,6 +38,7 @@ export type Database = {
           longitud?: number | null
           nombre: string
           telefono?: string
+          tipo_negocio?: string
         }
         Update: {
           created_at?: string
@@ -48,6 +50,7 @@ export type Database = {
           longitud?: number | null
           nombre?: string
           telefono?: string
+          tipo_negocio?: string
         }
         Relationships: []
       }
