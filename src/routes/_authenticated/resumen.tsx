@@ -183,9 +183,9 @@ function ResumenPage() {
       ) : view === "cuadre" ? (
         <div className="space-y-3">
           <section className="rounded-2xl bg-primary p-5 text-primary-foreground shadow-xs">
-            <p className="text-sm font-semibold opacity-90">Total prestado</p>
+            <p className="text-sm font-semibold opacity-90">Total a Cobrar</p>
             <p className="mt-1 text-4xl font-bold tabular-nums">
-              {formatCurrency(cuadre?.totalPrestado ?? 0)}
+              {formatCurrency(cuadre?.cobradoHoy ?? 0)}
             </p>
             <p className="mt-1 text-xs font-medium opacity-90">
               {cuadre?.prestamosActivos ?? 0}{" "}
