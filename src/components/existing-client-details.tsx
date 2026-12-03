@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { MapPin, Star } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { IDENTIFICATION_BUCKET } from "@/lib/identification";
 import { computeLoanProgress, formatCurrency } from "@/lib/loans";
@@ -20,7 +20,7 @@ export function ExistingClientDetails({ clientId, viewerId }: ExistingClientDeta
     queryKey: ["existing-client-details", viewerId, clientId],
     enabled: Boolean(clientId),
     queryFn: async () => {
-      const [clientRes, loansRes, messagesRes] = await Promise.all([
+      const [clientRes, loansRes] = await Promise.all([
         supabase
           .from("clientes")
           .select("id, nombre, tipo_negocio, telefono, fecha_nacimiento, direccion, latitud, longitud, identificacion_path")
@@ -31,16 +31,10 @@ export function ExistingClientDetails({ clientId, viewerId }: ExistingClientDeta
           .select("id, monto, interes, plazo_dias, total, cuota_diaria, fecha_inicio, created_at, pagos(monto, created_at)")
           .eq("cliente_id", clientId)
           .order("created_at", { ascending: false }),
-        supabase
-          .from("comentarios_cobro")
-          .select("id, situacion, mensaje_generado, calificacion, etiqueta_calificacion, created_at")
-          .eq("cliente_id", clientId)
-          .order("created_at", { ascending: false }),
       ]);
 
       if (clientRes.error) throw clientRes.error;
       if (loansRes.error) throw loansRes.error;
-      if (messagesRes.error) throw messagesRes.error;
 
       let identificationUrl: string | null = null;
       if (clientRes.data.identificacion_path) {
@@ -53,7 +47,6 @@ export function ExistingClientDetails({ clientId, viewerId }: ExistingClientDeta
       return {
         client: clientRes.data,
         loans: loansRes.data ?? [],
-        messages: messagesRes.data ?? [],
         identificationUrl,
       };
     },
@@ -75,12 +68,8 @@ export function ExistingClientDetails({ clientId, viewerId }: ExistingClientDeta
     );
   }
 
-  const { client, loans, messages, identificationUrl } = data;
+  const { client, loans, identificationUrl } = data;
   const hasCoords = client.latitud !== null && client.longitud !== null;
-  const avgRating =
-    messages.length > 0
-      ? Math.round((messages.reduce((sum, m) => sum + m.calificacion, 0) / messages.length) * 10) / 10
-      : null;
 
   return (
     <div className="space-y-4 pt-2">
@@ -176,35 +165,6 @@ export function ExistingClientDetails({ clientId, viewerId }: ExistingClientDeta
         )}
       </div>
 
-      <div className="space-y-2 rounded-xl border border-border bg-muted/40 p-3">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-bold text-foreground">Mensajes ({messages.length})</h3>
-          {avgRating !== null && (
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-foreground tabular-nums">
-              <Star className="h-3.5 w-3.5 fill-warning text-warning" />
-              {avgRating}/5
-            </span>
-          )}
-        </div>
-        {messages.length === 0 ? (
-          <p className="text-xs text-muted-foreground">No hay mensajes de cobro registrados para este cliente.</p>
-        ) : (
-          <ul className="space-y-2">
-            {messages.map((msg) => (
-              <li key={msg.id} className="space-y-1 rounded-lg border border-border bg-card p-2.5 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-foreground">
-                    {msg.calificacion}/5 · {msg.etiqueta_calificacion}
-                  </span>
-                  <span className="text-muted-foreground">{formatDate(msg.created_at)}</span>
-                </div>
-                <p className="text-muted-foreground">Situación: {msg.situacion}</p>
-                <p className="whitespace-pre-wrap text-foreground">{msg.mensaje_generado}</p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
     </div>
   );
 }
