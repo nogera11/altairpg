@@ -31,3 +31,4 @@ use the editor.
 
 - Store client identification images in private Storage with owner/manager-scoped read policies and only store their object paths on clients; sensitive documents must never use public URLs.
 - Open admin identification previews in an on-demand dialog using short-lived signed URLs; portfolio lists must not eagerly load private documents.
+- Scope daily-route reads by the selected client's owner from the server-authorized team and include viewer/owner IDs in query keys; database policies enforce access while counters and optimized trips share the same filtered data.

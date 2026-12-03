@@ -24,6 +24,8 @@ import {
   type GenerarMensajeResult,
 } from "@/lib/cobro-ai.functions";
 import { optimizeCollectionRoute } from "@/lib/route-optimizer.functions";
+import { listTeamMembers } from "@/lib/admin.functions";
+import { resolveRouteWorker } from "@/lib/route-scope";
 import { computeLoanProgress, formatCurrency } from "@/lib/loans";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -125,6 +127,7 @@ function buildGoogleMapsRouteUrl(
 }
 
 function RutaDelDiaPage() {
+  const { user } = Route.useRouteContext();
   const queryClient = useQueryClient();
   const runGenerarMensaje = useServerFn(generarMensajeCobro);
   const runOptimizeRoute = useServerFn(optimizeCollectionRoute);
@@ -135,13 +138,33 @@ function RutaDelDiaPage() {
   const [situacion, setSituacion] = useState("");
   const [aiResult, setAiResult] = useState<GenerarMensajeResult | null>(null);
   const [routeState, setRouteState] = useState<OptimizedRouteState | null>(null);
+  const [selectedWorkerId, setSelectedWorkerId] = useState("");
 
-  const { data: loans = [], isLoading } = useQuery({
-    queryKey: ["ruta-loans"],
+  const { data: role, isLoading: loadingRole, isError: roleError } = useQuery({
+    queryKey: ["user-role", user.id],
     queryFn: async () => {
+      const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", user.id).maybeSingle();
+      if (error) throw error;
+      return data?.role ?? "cobrador";
+    },
+  });
+  const canSelectRoute = role === "admin" || role === "admin_ruta";
+  const { data: team = [], isLoading: loadingTeam, isError: teamError, refetch: refetchTeam } = useQuery({
+    queryKey: ["admin-team", user.id],
+    enabled: canSelectRoute,
+    queryFn: () => listTeamMembers(),
+  });
+  const workerId = resolveRouteWorker(role, user.id, selectedWorkerId, team);
+
+  const { data: loans = [], isFetching: loadingLoans, isError: loansError, refetch: refetchLoans } = useQuery({
+    queryKey: ["ruta-loans", user.id, workerId],
+    enabled: Boolean(workerId),
+    queryFn: async () => {
+      if (!workerId) return [];
       const { data, error } = await supabase
         .from("prestamos")
-        .select("id, total, cuota_diaria, plazo_dias, fecha_inicio, clientes(id, nombre, telefono, direccion, latitud, longitud, comentarios_cobro(id, situacion, mensaje_generado, calificacion, etiqueta_calificacion, created_at)), pagos(monto, created_at)")
+        .select("id, total, cuota_diaria, plazo_dias, fecha_inicio, clientes!inner(id, created_by, nombre, telefono, direccion, latitud, longitud, comentarios_cobro(id, situacion, mensaje_generado, calificacion, etiqueta_calificacion, created_at)), pagos(monto, created_at)")
+        .eq("clientes.created_by", workerId)
         .order("created_at", { ascending: false });
       if (error) throw error;
 
@@ -346,6 +369,7 @@ function RutaDelDiaPage() {
   const term = search.trim().toLowerCase();
   const filtered = loans.filter((l) => l.clienteNombre.toLowerCase().includes(term));
   const pendingTodayCount = loans.filter((l) => l.pagadoHoy === 0).length;
+  const isLoading = loadingRole || (canSelectRoute && loadingTeam) || loadingLoans;
 
   return (
     <div className="space-y-4">
@@ -361,7 +385,7 @@ function RutaDelDiaPage() {
             type="button"
             variant="outline"
             size="sm"
-            disabled={createOptimalRoute.isPending || loans.length === 0}
+            disabled={createOptimalRoute.isPending || isLoading || loans.length === 0}
             onClick={() => createOptimalRoute.mutate()}
             className="h-10 rounded-xl font-semibold"
           >
@@ -377,6 +401,27 @@ function RutaDelDiaPage() {
         </div>
       </div>
 
+      {canSelectRoute && <div className="space-y-1.5">
+        <Label htmlFor="route-worker" className="text-sm font-bold">Seleccionar ruta</Label>
+        <select
+          id="route-worker"
+          value={selectedWorkerId}
+          disabled={loadingTeam || createOptimalRoute.isPending || registerPayment.isPending || generateAiMessage.isPending}
+          onChange={(e) => {
+            setSelectedWorkerId(e.target.value);
+            setSearch("");
+            setRouteState(null);
+            setSelectedLoan(null);
+            setAiLoan(null);
+            setAiResult(null);
+          }}
+          className="h-13 w-full rounded-xl border border-input bg-card px-3 text-base font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <option value="">{loadingTeam ? "Cargando rutas..." : "Selecciona una ruta"}</option>
+          {team.map((worker) => <option key={worker.userId} value={worker.userId}>Ruta de {worker.username}</option>)}
+        </select>
+      </div>}
+
       <div className="relative">
         <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
         <Input
@@ -388,23 +433,32 @@ function RutaDelDiaPage() {
         />
       </div>
 
-      {isLoading ? (
+      {roleError || teamError || loansError ? (
+        <div role="alert" className="space-y-3 rounded-xl border border-border bg-card p-4 text-center">
+          <p className="text-sm text-muted-foreground">No se pudo cargar la ruta. Verifica tu conexión e inténtalo nuevamente.</p>
+          <Button type="button" variant="outline" onClick={() => { void queryClient.invalidateQueries({ queryKey: ["user-role", user.id] }); if (canSelectRoute) void refetchTeam(); if (workerId) void refetchLoans(); }}>Reintentar</Button>
+        </div>
+      ) : isLoading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((n) => (
             <div key={n} className="h-44 animate-pulse rounded-2xl border border-border bg-card" />
           ))}
         </div>
+      ) : canSelectRoute && !workerId ? (
+        <div className="rounded-xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">
+          {team.length === 0 ? "No tienes trabajadores con rutas disponibles." : "Selecciona una ruta para ver sus clientes."}
+        </div>
       ) : filtered.length === 0 ? (
         <div className="space-y-4 rounded-2xl border border-border bg-card p-8 text-center">
           <p className="text-base font-semibold text-foreground">
-            {loans.length === 0 ? "Aún no tienes préstamos activos" : "No se encontraron clientes con ese nombre"}
+            {loans.length === 0 ? canSelectRoute ? "Esta ruta no tiene préstamos activos" : "Aún no tienes préstamos activos" : "No se encontraron clientes con ese nombre"}
           </p>
           <p className="text-sm text-muted-foreground">
             {loans.length === 0
-              ? "Crea tu primer préstamo para comenzar la ruta diaria."
+              ? canSelectRoute ? "No hay cobros pendientes en la ruta seleccionada." : "Crea tu primer préstamo para comenzar la ruta diaria."
               : "Intenta con otro nombre en el buscador."}
           </p>
-          {loans.length === 0 && (
+          {loans.length === 0 && !canSelectRoute && (
             <Button asChild className="h-13 w-full rounded-xl text-base font-bold">
               <Link to="/nuevo-prestamo">Crear primer préstamo</Link>
             </Button>
