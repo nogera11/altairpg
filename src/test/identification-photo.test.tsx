@@ -23,4 +23,14 @@ describe("Camera credential scanning", () => {
     expect(onChange).not.toHaveBeenCalled();
     expect(onScan).not.toHaveBeenCalled();
   });
+
+  it("keeps a gallery photo and starts its analysis automatically", () => {
+    const onChange = vi.fn();
+    const onScan = vi.fn();
+    const photo = new File(["photo"], "credencial.png", { type: "image/png" });
+    render(<IdentificationPhoto file={null} onChange={onChange} onScan={onScan} disabled={false} />);
+    fireEvent.change(screen.getByLabelText("Elegir fotografía de identificación"), { target: { files: [photo] } });
+    expect(onChange).toHaveBeenCalledWith(photo);
+    expect(onScan).toHaveBeenCalledExactlyOnceWith(photo);
+  });
 });

@@ -30,4 +30,5 @@
 - [x] Analizar automáticamente la foto tomada y conservarla para guardar con el cliente.
 - [x] Extraer nombre completo y fecha de nacimiento sin inventar datos ilegibles.
 - [x] Ejecutar las pruebas de extracción, fechas y captura automática.
+- [x] Activar también el análisis automático al elegir una foto de la galería.
 - [ ] Verificar el escaneo real en pantalla: no hay sesión del solicitante; la cuenta temporal fue rechazada anteriormente.
