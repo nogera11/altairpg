@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
+import { toAuthEmail } from "@/lib/username";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -53,7 +54,7 @@ function AuthPage() {
     e.preventDefault();
     const cleanEmail = email.trim();
     if (!cleanEmail) {
-      toast.error("Ingresa tu correo electrónico");
+      toast.error("Ingresa tu usuario o correo");
       return;
     }
 
@@ -95,11 +96,11 @@ function AuthPage() {
         }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
-          email: cleanEmail,
+          email: toAuthEmail(cleanEmail),
           password,
         });
         if (error) {
-          toast.error("Correo o contraseña incorrectos");
+          toast.error("Usuario o contraseña incorrectos");
           return;
         }
         void navigate({ to: "/ruta", replace: true });
@@ -193,12 +194,14 @@ function AuthPage() {
 
             <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="email" className="text-sm font-semibold">Correo electrónico</Label>
+                <Label htmlFor="email" className="text-sm font-semibold">
+                  {mode === "login" ? "Usuario o correo" : "Correo electrónico"}
+                </Label>
                 <Input
                   id="email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="cobrador@ejemplo.com"
+                  type={mode === "login" ? "text" : "email"}
+                  autoComplete="username"
+                  placeholder={mode === "login" ? "ej. juan.perez o correo@ejemplo.com" : "cobrador@ejemplo.com"}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="h-13 rounded-xl text-base"

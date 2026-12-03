@@ -1,14 +1,27 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import { MapPin, Phone, Shield, Users } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { BarChart3, MapPin, Pencil, Phone, Shield, UserPlus, Users } from "lucide-react";
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { listTeamMembers, updateTeamMemberRole } from "@/lib/admin.functions";
+import {
+  createWorkerAccount,
+  listTeamMembers,
+  updateWorkerAccount,
+  type TeamMember,
+} from "@/lib/admin.functions";
 import { computeLoanProgress, computeWorkerPortfolioStats, formatCurrency } from "@/lib/loans";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -27,8 +40,19 @@ export const Route = createFileRoute("/_authenticated/admin")({
 function AdminPage() {
   const { user } = Route.useRouteContext();
   const queryClient = useQueryClient();
-  const [section, setSection] = useState<"cartera" | "equipo">("cartera");
+  const [section, setSection] = useState<"estadisticas" | "trabajadores">("estadisticas");
   const [selectedWorkerId, setSelectedWorkerId] = useState("");
+
+  // Create worker form state
+  const [newUsername, setNewUsername] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [newRole, setNewRole] = useState<"cobrador" | "admin">("cobrador");
+
+  // Edit worker dialog state
+  const [editingMember, setEditingMember] = useState<TeamMember | null>(null);
+  const [editUsername, setEditUsername] = useState("");
+  const [editPassword, setEditPassword] = useState("");
+  const [editRole, setEditRole] = useState<"cobrador" | "admin">("cobrador");
 
   const { data: role, isLoading: loadingRole } = useQuery({
     queryKey: ["user-role", user.id],
@@ -114,15 +138,67 @@ function AdminPage() {
     },
   });
 
-  const changeRole = useMutation({
-    mutationFn: (payload: { targetUserId: string; newRole: "admin" | "cobrador" }) =>
-      updateTeamMemberRole({ data: payload }),
+  const createWorker = useMutation({
+    mutationFn: (payload: { username: string; password: string; role: "admin" | "cobrador" }) =>
+      createWorkerAccount({ data: payload }),
     onSuccess: () => {
-      toast.success("Rol actualizado");
+      toast.success("Trabajador creado correctamente");
+      setNewUsername("");
+      setNewPassword("");
+      setNewRole("cobrador");
       void queryClient.invalidateQueries({ queryKey: ["admin-team"] });
     },
-    onError: (err) => toast.error(err instanceof Error ? err.message : "No se pudo cambiar el rol"),
+    onError: (err) => toast.error(err instanceof Error ? err.message : "No se pudo crear el trabajador"),
   });
+
+  const updateWorker = useMutation({
+    mutationFn: (payload: {
+      targetUserId: string;
+      username?: string;
+      password?: string;
+      role: "admin" | "cobrador";
+    }) => updateWorkerAccount({ data: payload }),
+    onSuccess: () => {
+      toast.success("Trabajador actualizado");
+      setEditingMember(null);
+      setEditPassword("");
+      void queryClient.invalidateQueries({ queryKey: ["admin-team"] });
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : "No se pudo actualizar el trabajador"),
+  });
+
+  function handleCreateWorker(e: FormEvent) {
+    e.preventDefault();
+    createWorker.mutate({ username: newUsername, password: newPassword, role: newRole });
+  }
+
+  function openEditDialog(member: TeamMember) {
+    setEditingMember(member);
+    setEditUsername(member.username);
+    setEditPassword("");
+    setEditRole(member.role);
+  }
+
+  function handleSaveEdit(e: FormEvent) {
+    e.preventDefault();
+    if (!editingMember) return;
+    const payload: {
+      targetUserId: string;
+      username?: string;
+      password?: string;
+      role: "admin" | "cobrador";
+    } = {
+      targetUserId: editingMember.userId,
+      role: editRole,
+    };
+    if (editUsername.trim() && editUsername.trim() !== editingMember.username) {
+      payload.username = editUsername.trim();
+    }
+    if (editPassword.trim()) {
+      payload.password = editPassword.trim();
+    }
+    updateWorker.mutate(payload);
+  }
 
   if (loadingRole) {
     return <div className="h-40 animate-pulse rounded-2xl border border-border bg-card" />;
@@ -163,24 +239,25 @@ function AdminPage() {
       <div className="grid grid-cols-2 gap-2">
         <Button
           type="button"
-          variant={section === "cartera" ? "default" : "outline"}
-          onClick={() => setSection("cartera")}
+          variant={section === "estadisticas" ? "default" : "outline"}
+          onClick={() => setSection("estadisticas")}
           className="h-12 rounded-xl font-bold"
         >
-          Por trabajador
+          <BarChart3 className="mr-1.5 h-4 w-4" />
+          Estadísticas
         </Button>
         <Button
           type="button"
-          variant={section === "equipo" ? "default" : "outline"}
-          onClick={() => setSection("equipo")}
+          variant={section === "trabajadores" ? "default" : "outline"}
+          onClick={() => setSection("trabajadores")}
           className="h-12 rounded-xl font-bold"
         >
           <Users className="mr-1.5 h-4 w-4" />
-          Roles ({team.length})
+          Trabajadores ({team.length})
         </Button>
       </div>
 
-      {section === "cartera" ? (
+      {section === "estadisticas" ? (
         <div className="space-y-4">
           <div className="space-y-1.5 rounded-2xl border border-border bg-card p-4">
             <Label htmlFor="worker-select" className="text-sm font-bold text-foreground">
@@ -198,7 +275,7 @@ function AdminPage() {
               ) : (
                 team.map((m) => (
                   <option key={m.userId} value={m.userId}>
-                    {m.email} ({m.role === "admin" ? "Administrador" : "Cobrador"})
+                    {m.username} ({m.role === "admin" ? "Administrador" : "Cobrador"})
                   </option>
                 ))
               )}
@@ -310,44 +387,142 @@ function AdminPage() {
             )}
           </section>
         </div>
-      ) : loadingTeam ? (
-        <div className="h-32 animate-pulse rounded-2xl border border-border bg-card" />
       ) : (
-        <div className="space-y-2.5">
-          {team.map((member) => {
-            const isSelf = member.userId === user.id;
-            return (
-              <div
-                key={member.userId}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4"
+        <div className="space-y-4">
+          <form onSubmit={handleCreateWorker} className="space-y-3 rounded-2xl border border-border bg-card p-4">
+            <div className="flex items-center gap-2">
+              <UserPlus className="h-5 w-5 text-primary" />
+              <h2 className="text-base font-bold text-foreground">Crear trabajador</h2>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="new-worker-user" className="text-sm font-semibold">Usuario (sin correo)</Label>
+              <Input
+                id="new-worker-user"
+                value={newUsername}
+                onChange={(e) => setNewUsername(e.target.value)}
+                placeholder="ej. carlos.cobro"
+                className="h-13 rounded-xl text-base"
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="new-worker-pass" className="text-sm font-semibold">Contraseña</Label>
+              <Input
+                id="new-worker-pass"
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Mínimo 6 caracteres"
+                className="h-13 rounded-xl text-base"
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="new-worker-role" className="text-sm font-semibold">Rol</Label>
+              <select
+                id="new-worker-role"
+                value={newRole}
+                onChange={(e) => setNewRole(e.target.value as "cobrador" | "admin")}
+                className="flex h-13 w-full rounded-xl border border-input bg-background px-3 text-base font-semibold text-foreground"
               >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-bold text-foreground">{member.email}</p>
-                  <p className="mt-0.5 text-xs font-semibold text-primary">
-                    {member.role === "admin" ? "Administrador" : "Cobrador"}
-                    {isSelf ? " (Tú)" : ""}
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={isSelf || changeRole.isPending}
-                  onClick={() =>
-                    changeRole.mutate({
-                      targetUserId: member.userId,
-                      newRole: member.role === "admin" ? "cobrador" : "admin",
-                    })
-                  }
-                  className="h-10 shrink-0 rounded-xl px-3 text-xs font-bold"
-                >
-                  {member.role === "admin" ? "Hacer Cobrador" : "Hacer Admin"}
-                </Button>
-              </div>
-            );
-          })}
+                <option value="cobrador">Cobrador</option>
+                <option value="admin">Administrador</option>
+              </select>
+            </div>
+            <Button type="submit" disabled={createWorker.isPending} className="h-13 w-full rounded-xl text-base font-bold">
+              {createWorker.isPending ? "Creando..." : "Crear trabajador"}
+            </Button>
+          </form>
+
+          <section className="space-y-2.5">
+            <h2 className="text-base font-bold text-foreground">Trabajadores registrados</h2>
+            {loadingTeam ? (
+              <div className="h-32 animate-pulse rounded-2xl border border-border bg-card" />
+            ) : (
+              team.map((member) => {
+                const isSelf = member.userId === user.id;
+                return (
+                  <div
+                    key={member.userId}
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-foreground">{member.username}</p>
+                      <p className="mt-0.5 text-xs font-semibold text-primary">
+                        {member.role === "admin" ? "Administrador" : "Cobrador"}
+                        {isSelf ? " (Tú)" : ""}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => openEditDialog(member)}
+                      className="h-10 shrink-0 gap-1.5 rounded-xl px-3 text-xs font-bold"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      Editar
+                    </Button>
+                  </div>
+                );
+              })
+            )}
+          </section>
         </div>
       )}
+
+      <Dialog open={Boolean(editingMember)} onOpenChange={(open) => !open && setEditingMember(null)}>
+        <DialogContent className="max-w-[calc(100vw-2rem)] rounded-2xl sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold">Editar trabajador</DialogTitle>
+            <DialogDescription>
+              Actualiza el usuario, contraseña o rol de {editingMember?.username}.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSaveEdit} className="space-y-4 pt-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-worker-user" className="text-sm font-semibold">Usuario</Label>
+              <Input
+                id="edit-worker-user"
+                value={editUsername}
+                onChange={(e) => setEditUsername(e.target.value)}
+                className="h-13 rounded-xl text-base"
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="edit-worker-pass" className="text-sm font-semibold">
+                Nueva contraseña (opcional)
+              </Label>
+              <Input
+                id="edit-worker-pass"
+                type="password"
+                value={editPassword}
+                onChange={(e) => setEditPassword(e.target.value)}
+                placeholder="Déjalo vacío para mantener la actual"
+                className="h-13 rounded-xl text-base"
+              />
+            </div>
+            {editingMember?.userId !== user.id && (
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-worker-role" className="text-sm font-semibold">Rol</Label>
+                <select
+                  id="edit-worker-role"
+                  value={editRole}
+                  onChange={(e) => setEditRole(e.target.value as "cobrador" | "admin")}
+                  className="flex h-13 w-full rounded-xl border border-input bg-background px-3 text-base font-semibold text-foreground"
+                >
+                  <option value="cobrador">Cobrador</option>
+                  <option value="admin">Administrador</option>
+                </select>
+              </div>
+            )}
+            <Button type="submit" disabled={updateWorker.isPending} className="h-14 w-full rounded-xl text-base font-bold">
+              {updateWorker.isPending ? "Guardando..." : "Guardar cambios"}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
