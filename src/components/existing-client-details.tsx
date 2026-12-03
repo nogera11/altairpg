@@ -67,7 +67,7 @@ export function ExistingClientDetails({ clientId, viewerId }: ExistingClientDeta
     );
   }
 
-  if (isError || !data) {
+  if (isError || !data?.client) {
     return (
       <p className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
         No se pudo cargar la información del cliente.
@@ -75,7 +75,9 @@ export function ExistingClientDetails({ clientId, viewerId }: ExistingClientDeta
     );
   }
 
-  const { client, loans, messages, identificationUrl } = data;
+  const { client, identificationUrl } = data;
+  const loans = data.loans ?? [];
+  const messages = data.messages ?? [];
   const hasCoords = client.latitud !== null && client.longitud !== null;
   const avgRating =
     messages.length > 0
@@ -139,7 +141,7 @@ export function ExistingClientDetails({ clientId, viewerId }: ExistingClientDeta
         ) : (
           <ul className="space-y-2">
             {loans.map((loan) => {
-              const progress = computeLoanProgress(loan, loan.pagos);
+              const progress = computeLoanProgress(loan, loan.pagos ?? []);
               const statusLabel =
                 progress.saldoRestante <= 0
                   ? "Liquidado"

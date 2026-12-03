@@ -32,3 +32,8 @@
 - [x] Ejecutar las pruebas de extracción, fechas y captura automática.
 - [x] Activar también el análisis automático al elegir una foto de la galería.
 - [ ] Verificar el escaneo real en pantalla: no hay sesión del solicitante; la cuenta temporal fue rechazada anteriormente.
+
+# Error al consultar cliente existente
+- [x] Evitar la pantalla en blanco cuando faltan listas de mensajes, préstamos o pagos.
+- [x] Ejecutar pruebas de regresión con respuestas incompletas: 11 pruebas aprobadas y compilación correcta.
+- [ ] Comprobar la selección en pantalla: no existe una cuenta para la sesión del solicitante; la cuenta temporal fue rechazada anteriormente.
