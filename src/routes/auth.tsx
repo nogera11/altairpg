@@ -176,35 +176,6 @@ function AuthPage() {
               </Button>
             </form>
 
-            <div className="flex flex-col gap-2 pt-1 text-center text-sm">
-              {mode === "login" && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setMode("forgot")}
-                    className="font-medium text-primary underline-offset-4 hover:underline"
-                  >
-                    ¿Olvidaste tu contraseña?
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMode("signup")}
-                    className="text-muted-foreground"
-                  >
-                    ¿No tienes cuenta? <span className="font-semibold text-foreground">Regístrate</span>
-                  </button>
-                </>
-              )}
-              {mode !== "login" && (
-                <button
-                  type="button"
-                  onClick={() => setMode("login")}
-                  className="font-semibold text-primary underline-offset-4 hover:underline"
-                >
-                  Ya tengo cuenta · Iniciar sesión
-                </button>
-              )}
-            </div>
           </div>
         )}
       </div>
