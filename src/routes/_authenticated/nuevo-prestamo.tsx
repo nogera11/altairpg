@@ -1,9 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { LocateFixed, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { reverseGeocodeCoords } from "@/lib/geocoding.functions";
 import { calculateLoanSummary, formatCurrency } from "@/lib/loans";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,6 +29,7 @@ function NuevoPrestamoPage() {
   const { user } = Route.useRouteContext();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const runReverseGeocode = useServerFn(reverseGeocodeCoords);
 
   const [clientMode, setClientMode] = useState<"new" | "existing">("new");
   const [selectedClientId, setSelectedClientId] = useState("");
@@ -50,12 +53,25 @@ function NuevoPrestamoPage() {
     setGpsStatus("loading");
     setGpsMessage("Obteniendo ubicación GPS actual...");
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
+      async (pos) => {
         const lat = Math.round(pos.coords.latitude * 1_000_000) / 1_000_000;
         const lng = Math.round(pos.coords.longitude * 1_000_000) / 1_000_000;
         setCoords({ lat, lng });
-        setGpsStatus("ok");
-        setGpsMessage(`${lat.toFixed(6)}, ${lng.toFixed(6)}`);
+        setGpsMessage(`${lat.toFixed(6)}, ${lng.toFixed(6)} · Buscando dirección...`);
+        try {
+          const result = await runReverseGeocode({ data: { lat, lng } });
+          if (result.address) {
+            setDireccion(result.address);
+          }
+          setGpsStatus("ok");
+          setGpsMessage(`${lat.toFixed(6)}, ${lng.toFixed(6)}`);
+        } catch (err) {
+          setGpsStatus("ok");
+          setGpsMessage(`${lat.toFixed(6)}, ${lng.toFixed(6)}`);
+          toast.error(
+            err instanceof Error ? err.message : "Se guardaron las coordenadas, pero no se pudo obtener la dirección.",
+          );
+        }
       },
       (err) => {
         setGpsStatus("error");
@@ -67,7 +83,7 @@ function NuevoPrestamoPage() {
       },
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
     );
-  }, []);
+  }, [runReverseGeocode]);
 
   useEffect(() => {
     if (clientMode === "new" && gpsStatus === "idle") {
