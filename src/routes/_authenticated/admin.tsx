@@ -1,12 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { Shield, Trash2, Users } from "lucide-react";
+import { useEffect, useState } from "react";
+import { MapPin, Phone, Shield, Users } from "lucide-react";
+import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { listTeamMembers, updateTeamMemberRole } from "@/lib/admin.functions";
-import { computeLoanProgress, formatCurrency } from "@/lib/loans";
+import { computeLoanProgress, computeWorkerPortfolioStats, formatCurrency } from "@/lib/loans";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -26,6 +28,7 @@ function AdminPage() {
   const { user } = Route.useRouteContext();
   const queryClient = useQueryClient();
   const [section, setSection] = useState<"cartera" | "equipo">("cartera");
+  const [selectedWorkerId, setSelectedWorkerId] = useState("");
 
   const { data: role, isLoading: loadingRole } = useQuery({
     queryKey: ["user-role", user.id],
@@ -41,64 +44,74 @@ function AdminPage() {
 
   const isAdmin = role === "admin";
 
-  const { data: cartera, isLoading: loadingCartera } = useQuery({
-    queryKey: ["admin-cartera"],
+  const { data: team = [], isLoading: loadingTeam } = useQuery({
+    queryKey: ["admin-team"],
     enabled: isAdmin,
+    queryFn: () => listTeamMembers(),
+  });
+
+  useEffect(() => {
+    if (!selectedWorkerId && team.length > 0 && team[0]) {
+      setSelectedWorkerId(team[0].userId);
+    }
+  }, [selectedWorkerId, team]);
+
+  const { data: workerData, isLoading: loadingWorker } = useQuery({
+    queryKey: ["admin-worker-portfolio", selectedWorkerId],
+    enabled: isAdmin && Boolean(selectedWorkerId),
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("prestamos")
-        .select("id, monto, total, cuota_diaria, plazo_dias, fecha_inicio, clientes(nombre), pagos(monto, created_at)")
+        .from("clientes")
+        .select("id, nombre, telefono, direccion, prestamos(id, monto, total, cuota_diaria, plazo_dias, fecha_inicio, pagos(monto, created_at))")
+        .eq("created_by", selectedWorkerId)
         .order("created_at", { ascending: false });
       if (error) throw error;
 
-      let totalPrestado = 0;
-      let totalPorCobrar = 0;
-      let totalCobrado = 0;
+      const allLoans: Array<{
+        monto: number;
+        total: number;
+        cuota_diaria: number;
+        plazo_dias: number;
+        fecha_inicio: string;
+        pagos: Array<{ monto: number; created_at: string }>;
+      }> = [];
 
-      const prestamos = (data ?? []).map((row) => {
-        const progress = computeLoanProgress(
-          {
+      const clientes = (data ?? []).map((c) => {
+        let saldoTotal = 0;
+        let prestadoTotal = 0;
+        let maxDiasAtraso = 0;
+
+        for (const row of c.prestamos ?? []) {
+          const loanObj = {
+            monto: Number(row.monto),
             total: Number(row.total),
             cuota_diaria: Number(row.cuota_diaria),
             plazo_dias: row.plazo_dias,
             fecha_inicio: row.fecha_inicio,
-          },
-          (row.pagos ?? []).map((p) => ({ monto: Number(p.monto), created_at: p.created_at })),
-        );
-        totalPrestado += Number(row.monto);
-        totalPorCobrar += progress.saldoRestante;
-        totalCobrado += progress.totalPagado;
+            pagos: (row.pagos ?? []).map((p) => ({ monto: Number(p.monto), created_at: p.created_at })),
+          };
+          allLoans.push(loanObj);
+          const progress = computeLoanProgress(loanObj, loanObj.pagos);
+          saldoTotal += progress.saldoRestante;
+          prestadoTotal += loanObj.monto;
+          if (progress.diasAtraso > maxDiasAtraso) maxDiasAtraso = progress.diasAtraso;
+        }
+
         return {
-          id: row.id,
-          clienteNombre: row.clientes?.nombre ?? "Cliente",
-          total: Number(row.total),
-          saldoRestante: progress.saldoRestante,
-          estaAtrasado: progress.estaAtrasado,
+          id: c.id,
+          nombre: c.nombre,
+          telefono: c.telefono,
+          direccion: c.direccion,
+          prestamosCount: (c.prestamos ?? []).length,
+          prestadoTotal: Math.round(prestadoTotal * 100) / 100,
+          saldoTotal: Math.round(saldoTotal * 100) / 100,
+          maxDiasAtraso,
         };
       });
 
-      return { totalPrestado, totalPorCobrar, totalCobrado, prestamos };
+      const stats = computeWorkerPortfolioStats(allLoans);
+      return { clientes, stats };
     },
-  });
-
-  const { data: team = [], isLoading: loadingTeam } = useQuery({
-    queryKey: ["admin-team"],
-    enabled: isAdmin && section === "equipo",
-    queryFn: () => listTeamMembers(),
-  });
-
-  const deleteLoan = useMutation({
-    mutationFn: async (loanId: string) => {
-      const { error } = await supabase.from("prestamos").delete().eq("id", loanId);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast.success("Préstamo eliminado");
-      void queryClient.invalidateQueries({ queryKey: ["admin-cartera"] });
-      void queryClient.invalidateQueries({ queryKey: ["ruta-loans"] });
-      void queryClient.invalidateQueries({ queryKey: ["resumen-data"] });
-    },
-    onError: () => toast.error("No se pudo eliminar el préstamo"),
   });
 
   const changeRole = useMutation({
@@ -129,24 +142,23 @@ function AdminPage() {
     );
   }
 
+  const stats = workerData?.stats ?? {
+    montoTotalPrestado: 0,
+    montoCobrado: 0,
+    montoAtrasado: 0,
+    montoEnRiesgo: 0,
+  };
+  const clientes = workerData?.clientes ?? [];
+
+  const chartData = [
+    { name: "Cobrado", monto: stats.montoCobrado, fill: "var(--success)" },
+    { name: "Atrasado (≤3d)", monto: stats.montoAtrasado, fill: "var(--warning)" },
+    { name: "En riesgo (>5d)", monto: stats.montoEnRiesgo, fill: "var(--destructive)" },
+  ];
+
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold tracking-tight text-foreground">Panel de Administrador</h1>
-
-      <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-2xl border border-border bg-card p-4">
-          <p className="text-xs font-semibold text-muted-foreground">Saldo por cobrar</p>
-          <p className="mt-1 text-xl font-bold tabular-nums text-primary">
-            {formatCurrency(cartera?.totalPorCobrar ?? 0)}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-border bg-card p-4">
-          <p className="text-xs font-semibold text-muted-foreground">Total cobrado</p>
-          <p className="mt-1 text-xl font-bold tabular-nums text-success">
-            {formatCurrency(cartera?.totalCobrado ?? 0)}
-          </p>
-        </div>
-      </div>
 
       <div className="grid grid-cols-2 gap-2">
         <Button
@@ -155,7 +167,7 @@ function AdminPage() {
           onClick={() => setSection("cartera")}
           className="h-12 rounded-xl font-bold"
         >
-          Préstamos ({cartera?.prestamos.length ?? 0})
+          Por trabajador
         </Button>
         <Button
           type="button"
@@ -164,50 +176,140 @@ function AdminPage() {
           className="h-12 rounded-xl font-bold"
         >
           <Users className="mr-1.5 h-4 w-4" />
-          Equipo
+          Roles ({team.length})
         </Button>
       </div>
 
       {section === "cartera" ? (
-        loadingCartera ? (
-          <div className="h-32 animate-pulse rounded-2xl border border-border bg-card" />
-        ) : (cartera?.prestamos.length ?? 0) === 0 ? (
-          <div className="rounded-2xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">
-            No hay préstamos registrados todavía.
+        <div className="space-y-4">
+          <div className="space-y-1.5 rounded-2xl border border-border bg-card p-4">
+            <Label htmlFor="worker-select" className="text-sm font-bold text-foreground">
+              Seleccionar trabajador
+            </Label>
+            <select
+              id="worker-select"
+              value={selectedWorkerId}
+              onChange={(e) => setSelectedWorkerId(e.target.value)}
+              disabled={loadingTeam}
+              className="flex h-13 w-full rounded-xl border border-input bg-background px-3 text-base font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {team.length === 0 ? (
+                <option value="">Cargando trabajadores...</option>
+              ) : (
+                team.map((m) => (
+                  <option key={m.userId} value={m.userId}>
+                    {m.email} ({m.role === "admin" ? "Administrador" : "Cobrador"})
+                  </option>
+                ))
+              )}
+            </select>
           </div>
-        ) : (
-          <div className="space-y-2.5">
-            {cartera?.prestamos.map((loan) => (
-              <div
-                key={loan.id}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4"
-              >
-                <div className="min-w-0">
-                  <p className="truncate font-bold text-foreground">{loan.clienteNombre}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Total: {formatCurrency(loan.total)} · Restante:{" "}
-                    <strong className="text-foreground">{formatCurrency(loan.saldoRestante)}</strong>
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  aria-label={`Eliminar préstamo de ${loan.clienteNombre}`}
-                  disabled={deleteLoan.isPending}
-                  onClick={() => {
-                    if (window.confirm(`¿Eliminar el préstamo de ${loan.clienteNombre}?`)) {
-                      deleteLoan.mutate(loan.id);
-                    }
-                  }}
-                  className="h-11 w-11 shrink-0 rounded-xl border-destructive/30 text-destructive hover:bg-destructive/10"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+
+          <section className="rounded-2xl bg-primary p-5 text-primary-foreground shadow-xs">
+            <p className="text-sm font-semibold opacity-90">Monto total prestado a todos sus clientes</p>
+            <p className="mt-1 text-3xl font-bold tabular-nums">
+              {formatCurrency(stats.montoTotalPrestado)}
+            </p>
+          </section>
+
+          <section className="space-y-4 rounded-2xl border border-border bg-card p-4">
+            <h2 className="text-base font-bold text-foreground">Estado de cartera</h2>
+            <div className="h-56 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
+                  <XAxis dataKey="name" tick={{ fontSize: 12 }} axisLine={false} tickLine={false} />
+                  <YAxis
+                    tick={{ fontSize: 11 }}
+                    axisLine={false}
+                    tickLine={false}
+                    tickFormatter={(v: number) => `$${v}`}
+                    width={56}
+                  />
+                  <Tooltip
+                    formatter={(value: number) => [formatCurrency(value), "Monto"]}
+                    contentStyle={{
+                      borderRadius: "12px",
+                      border: "1px solid var(--border)",
+                      backgroundColor: "var(--card)",
+                    }}
+                  />
+                  <Bar dataKey="monto" radius={[10, 10, 0, 0]} maxBarSize={64}>
+                    {chartData.map((entry) => (
+                      <Cell key={entry.name} fill={entry.fill} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-xl bg-success/12 p-2.5">
+                <p className="text-[11px] font-semibold text-success">Cobrado</p>
+                <p className="mt-0.5 text-sm font-bold tabular-nums text-foreground">
+                  {formatCurrency(stats.montoCobrado)}
+                </p>
               </div>
-            ))}
-          </div>
-        )
+              <div className="rounded-xl bg-warning/20 p-2.5">
+                <p className="text-[11px] font-semibold text-warning-foreground">Atrasado ≤3d</p>
+                <p className="mt-0.5 text-sm font-bold tabular-nums text-foreground">
+                  {formatCurrency(stats.montoAtrasado)}
+                </p>
+              </div>
+              <div className="rounded-xl bg-destructive/12 p-2.5">
+                <p className="text-[11px] font-semibold text-destructive">En riesgo &gt;5d</p>
+                <p className="mt-0.5 text-sm font-bold tabular-nums text-foreground">
+                  {formatCurrency(stats.montoEnRiesgo)}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section className="space-y-2.5">
+            <h2 className="text-base font-bold text-foreground">
+              Clientes registrados ({clientes.length})
+            </h2>
+            {loadingWorker ? (
+              <div className="h-28 animate-pulse rounded-2xl border border-border bg-card" />
+            ) : clientes.length === 0 ? (
+              <div className="rounded-2xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">
+                Este trabajador aún no tiene clientes registrados.
+              </div>
+            ) : (
+              clientes.map((c) => (
+                <div
+                  key={c.id}
+                  className="flex items-start justify-between gap-3 rounded-2xl border border-border bg-card p-4"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-bold text-foreground">{c.nombre}</p>
+                    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                      {c.telefono && (
+                        <span className="inline-flex items-center gap-1">
+                          <Phone className="h-3.5 w-3.5" />
+                          {c.telefono}
+                        </span>
+                      )}
+                      {c.direccion && (
+                        <span className="inline-flex items-center gap-1 truncate">
+                          <MapPin className="h-3.5 w-3.5 shrink-0" />
+                          {c.direccion}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-sm font-bold tabular-nums text-foreground">
+                      {formatCurrency(c.saldoTotal)}
+                    </p>
+                    <p className="text-[11px] font-medium text-muted-foreground">
+                      {c.prestamosCount} {c.prestamosCount === 1 ? "préstamo" : "préstamos"}
+                    </p>
+                  </div>
+                </div>
+              ))
+            )}
+          </section>
+        </div>
       ) : loadingTeam ? (
         <div className="h-32 animate-pulse rounded-2xl border border-border bg-card" />
       ) : (

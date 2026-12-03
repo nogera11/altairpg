@@ -89,3 +89,45 @@ export function computeLoanProgress(
     diasAtraso,
   };
 }
+
+export interface WorkerPortfolioStats {
+  montoTotalPrestado: number;
+  montoCobrado: number;
+  montoAtrasado: number;
+  montoEnRiesgo: number;
+}
+
+export function computeWorkerPortfolioStats(
+  loans: Array<{
+    monto: number;
+    total: number;
+    cuota_diaria: number;
+    plazo_dias: number;
+    fecha_inicio: string;
+    pagos: Array<{ monto: number; created_at: string }>;
+  }>,
+  now: Date = new Date(),
+): WorkerPortfolioStats {
+  let montoTotalPrestado = 0;
+  let montoCobrado = 0;
+  let montoAtrasado = 0;
+  let montoEnRiesgo = 0;
+
+  for (const loan of loans) {
+    const progress = computeLoanProgress(loan, loan.pagos, now);
+    montoTotalPrestado += Number(loan.monto) || 0;
+    montoCobrado += progress.totalPagado;
+    if (progress.diasAtraso >= 1 && progress.diasAtraso <= 3) {
+      montoAtrasado += progress.saldoRestante;
+    } else if (progress.diasAtraso > 5) {
+      montoEnRiesgo += progress.saldoRestante;
+    }
+  }
+
+  return {
+    montoTotalPrestado: Math.round(montoTotalPrestado * 100) / 100,
+    montoCobrado: Math.round(montoCobrado * 100) / 100,
+    montoAtrasado: Math.round(montoAtrasado * 100) / 100,
+    montoEnRiesgo: Math.round(montoEnRiesgo * 100) / 100,
+  };
+}
