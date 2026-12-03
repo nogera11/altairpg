@@ -64,6 +64,13 @@
       "when": 1796322907244,
       "tag": "0008_add_cliente_gps_location",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796323668703,
+      "tag": "0009_allow_admin_ruta_delete_clientes",
+      "breakpoints": true
     }
   ]
 }

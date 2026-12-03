@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
-import { BarChart3, MapPin, Pencil, Phone, Shield, UserPlus, Users } from "lucide-react";
+import { BarChart3, MapPin, Pencil, Phone, Shield, Trash2, UserPlus, Users } from "lucide-react";
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -60,6 +60,9 @@ function AdminPage() {
   const [editUsername, setEditUsername] = useState("");
   const [editPassword, setEditPassword] = useState("");
   const [editRole, setEditRole] = useState<AppRole>("cobrador");
+  const [deletingClient, setDeletingClient] = useState<{ id: string; nombre: string } | null>(
+    null,
+  );
 
   const { data: role, isLoading: loadingRole } = useQuery({
     queryKey: ["user-role", user.id],
@@ -174,6 +177,22 @@ function AdminPage() {
       void queryClient.invalidateQueries({ queryKey: ["admin-team"] });
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : "No se pudo actualizar el trabajador"),
+  });
+
+  const deleteClient = useMutation({
+    mutationFn: async (clientId: string) => {
+      const { error } = await supabase.from("clientes").delete().eq("id", clientId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Cliente eliminado correctamente");
+      setDeletingClient(null);
+      void queryClient.invalidateQueries({ queryKey: ["admin-worker-portfolio"] });
+      void queryClient.invalidateQueries({ queryKey: ["ruta-loans"] });
+      void queryClient.invalidateQueries({ queryKey: ["resumen-data"] });
+    },
+    onError: () =>
+      toast.error("No se pudo eliminar el cliente. Verifica que tengas permiso sobre él."),
   });
 
   function handleCreateWorker(e: FormEvent) {
@@ -391,13 +410,25 @@ function AdminPage() {
                       )}
                     </div>
                   </div>
-                  <div className="shrink-0 text-right">
-                    <p className="text-sm font-bold tabular-nums text-foreground">
-                      {formatCurrency(c.saldoTotal)}
-                    </p>
-                    <p className="text-[11px] font-medium text-muted-foreground">
-                      {c.prestamosCount} {c.prestamosCount === 1 ? "préstamo" : "préstamos"}
-                    </p>
+                  <div className="flex shrink-0 items-center gap-2.5">
+                    <div className="text-right">
+                      <p className="text-sm font-bold tabular-nums text-foreground">
+                        {formatCurrency(c.saldoTotal)}
+                      </p>
+                      <p className="text-[11px] font-medium text-muted-foreground">
+                        {c.prestamosCount} {c.prestamosCount === 1 ? "préstamo" : "préstamos"}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      aria-label={`Eliminar a ${c.nombre}`}
+                      onClick={() => setDeletingClient({ id: c.id, nombre: c.nombre })}
+                      className="h-9 w-9 rounded-xl border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
                   </div>
                 </div>
               ))
@@ -546,6 +577,41 @@ function AdminPage() {
               {updateWorker.isPending ? "Guardando..." : "Guardar cambios"}
             </Button>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(deletingClient)}
+        onOpenChange={(open) => !open && setDeletingClient(null)}
+      >
+        <DialogContent className="max-w-[calc(100vw-2rem)] rounded-2xl sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-bold">Eliminar cliente</DialogTitle>
+            <DialogDescription>
+              ¿Seguro que quieres eliminar a{" "}
+              <strong className="text-foreground">{deletingClient?.nombre}</strong>? También se
+              eliminarán sus préstamos, pagos y comentarios registrados.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-2 gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setDeletingClient(null)}
+              className="h-12 rounded-xl font-semibold"
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={deleteClient.isPending || !deletingClient}
+              onClick={() => deletingClient && deleteClient.mutate(deletingClient.id)}
+              className="h-12 rounded-xl font-bold"
+            >
+              {deleteClient.isPending ? "Eliminando..." : "Eliminar"}
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
