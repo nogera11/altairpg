@@ -105,7 +105,7 @@ function AuthPage() {
           <div>
             <h1 className="text-3xl font-bold tracking-tight text-foreground">ALTAiR</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              {mode === "login" && "Ingresa para ver tu ruta de cobro"}
+              {mode === "login" && "\n"}
               {mode === "signup" && "Crea tu cuenta de cobrador"}
               {mode === "forgot" && "Recupera el acceso a tu cuenta"}
             </p>
