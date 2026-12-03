@@ -33,7 +33,7 @@ export function ExistingClientDetails({ clientId, viewerId }: ExistingClientDeta
           .order("created_at", { ascending: false }),
         supabase
           .from("comentarios_cobro")
-          .select("id, situacion, mensaje_generado, calificacion, etiqueta_calificacion, created_at")
+          .select("id, situacion, calificacion, etiqueta_calificacion, created_at")
           .eq("cliente_id", clientId)
           .order("created_at", { ascending: false }),
       ]);
@@ -200,8 +200,7 @@ export function ExistingClientDetails({ clientId, viewerId }: ExistingClientDeta
                   </span>
                   <span className="text-muted-foreground">{formatDate(msg.created_at)}</span>
                 </div>
-                <p className="text-muted-foreground">Situación: {msg.situacion}</p>
-                <p className="whitespace-pre-wrap text-foreground">{msg.mensaje_generado}</p>
+                <p className="whitespace-pre-wrap text-foreground">{msg.situacion}</p>
               </li>
             ))}
           </ul>
