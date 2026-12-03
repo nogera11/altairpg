@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { Camera, ImagePlus, Trash2 } from "lucide-react";
+import { Camera, ImagePlus, Loader2, ScanText, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { validateIdentification } from "@/lib/identification";
 
-export function IdentificationPhoto({ file, onChange, disabled }: {
+export function IdentificationPhoto({ file, onChange, disabled, onScan, scanning }: {
   file: File | null;
   onChange: (file: File | null) => void;
   disabled: boolean;
+  onScan?: () => void;
+  scanning?: boolean;
 }) {
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
@@ -34,9 +36,15 @@ export function IdentificationPhoto({ file, onChange, disabled }: {
     <input ref={gallery} type="file" accept="image/jpeg,image/png,image/webp" aria-label="Elegir fotografía de identificación" className="hidden" disabled={disabled} onChange={(e) => selectFile(e.currentTarget)} />
     {preview && <img src={preview} alt="Fotografía de la identificación del cliente" className="aspect-[4/3] w-full rounded-lg border border-border bg-muted object-contain" />}
     <div className="flex flex-wrap gap-2">
-      <Button type="button" disabled={disabled} className="h-12 gap-2" onClick={() => camera.current?.click()}><Camera className="h-5 w-5" />{file ? "Volver a tomar" : "Tomar fotografía"}</Button>
-      <Button type="button" variant="outline" disabled={disabled} className="h-12 gap-2" onClick={() => gallery.current?.click()}><ImagePlus className="h-5 w-5" />Elegir foto</Button>
-      {file && <Button type="button" variant="ghost" size="icon" disabled={disabled} className="h-12 w-12 text-destructive" aria-label="Quitar fotografía" title="Quitar fotografía" onClick={() => onChange(null)}><Trash2 className="h-5 w-5" /></Button>}
+      <Button type="button" disabled={disabled || scanning} className="h-12 gap-2" onClick={() => camera.current?.click()}><Camera className="h-5 w-5" />{file ? "Volver a tomar" : "Tomar fotografía"}</Button>
+      <Button type="button" variant="outline" disabled={disabled || scanning} className="h-12 gap-2" onClick={() => gallery.current?.click()}><ImagePlus className="h-5 w-5" />Elegir foto</Button>
+      {file && onScan && (
+        <Button type="button" variant="secondary" disabled={disabled || scanning} className="h-12 gap-2 font-semibold" onClick={onScan}>
+          {scanning ? <Loader2 className="h-5 w-5 animate-spin" /> : <ScanText className="h-5 w-5" />}
+          {scanning ? "Escaneando..." : "Escanear Credencial"}
+        </Button>
+      )}
+      {file && <Button type="button" variant="ghost" size="icon" disabled={disabled || scanning} className="h-12 w-12 text-destructive" aria-label="Quitar fotografía" title="Quitar fotografía" onClick={() => onChange(null)}><Trash2 className="h-5 w-5" /></Button>}
     </div>
   </div>;
 }

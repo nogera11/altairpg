@@ -11,7 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { IdentificationPhoto } from "@/components/identification-photo";
-import { IDENTIFICATION_BUCKET } from "@/lib/identification";
+import { fileToDataUrl, IDENTIFICATION_BUCKET } from "@/lib/identification";
+import { escanearCredencial } from "@/lib/identification-ai.functions";
 
 export const Route = createFileRoute("/_authenticated/nuevo-prestamo")({
   head: () => ({
@@ -32,6 +33,7 @@ function NuevoPrestamoPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const runReverseGeocode = useServerFn(reverseGeocodeCoords);
+  const runScanCredential = useServerFn(escanearCredencial);
 
   const [clientMode, setClientMode] = useState<"new" | "existing">("new");
   const [selectedClientId, setSelectedClientId] = useState("");
@@ -127,6 +129,25 @@ function NuevoPrestamoPage() {
   const parsedInteres = Number(interes);
   const parsedPlazo = Number(plazoDias);
   const summary = calculateLoanSummary(parsedMonto, parsedInteres, parsedPlazo);
+
+  const scanCredential = useMutation({
+    mutationFn: async (file: File) => {
+      const imageDataUrl = await fileToDataUrl(file);
+      return runScanCredential({ data: { imageDataUrl } });
+    },
+    onSuccess: (result) => {
+      if (result.nombre) setNombre(result.nombre);
+      if (result.direccion) setDireccion(result.direccion);
+      if (result.nombre || result.direccion) {
+        toast.success("Datos de la credencial rellenados. Verifica que estén correctos.");
+      } else {
+        toast.error("No se pudieron leer datos claros de la credencial. Intenta con otra foto.");
+      }
+    },
+    onError: (error) => {
+      toast.error(error.message || "No se pudo escanear la credencial.");
+    },
+  });
 
   const createLoan = useMutation({
     mutationFn: async () => {
@@ -309,7 +330,15 @@ function NuevoPrestamoPage() {
                 {gpsStatus === "loading" ? "Buscando..." : coords ? "Actualizar" : "Reintentar"}
               </Button>
             </div>
-            <IdentificationPhoto file={identificationFile} onChange={setIdentificationFile} disabled={createLoan.isPending || Boolean(savedClientId.current)} />
+            <IdentificationPhoto
+              file={identificationFile}
+              onChange={setIdentificationFile}
+              disabled={createLoan.isPending || Boolean(savedClientId.current)}
+              onScan={() => {
+                if (identificationFile) scanCredential.mutate(identificationFile);
+              }}
+              scanning={scanCredential.isPending}
+            />
           </fieldset>
         ) : (
           <div className="space-y-1.5">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateIdentification, IDENTIFICATION_MAX_BYTES } from "@/lib/identification";
+import { isValidIdentificationDataUrl, validateIdentification, IDENTIFICATION_MAX_BYTES } from "@/lib/identification";
 
 describe("Identification photo validation", () => {
   it("accepts camera JPEG photos", () => {
@@ -14,5 +14,11 @@ describe("Identification photo validation", () => {
   });
   it("rejects empty photos", () => {
     expect(validateIdentification({ type: "image/jpeg", size: 0 })).not.toBeNull();
+  });
+  it("accepts valid image data URLs and rejects invalid ones", () => {
+    expect(isValidIdentificationDataUrl("data:image/jpeg;base64,/9j/4AAQ")).toBe(true);
+    expect(isValidIdentificationDataUrl("data:image/png;base64,iVBORw0KGgo=")).toBe(true);
+    expect(isValidIdentificationDataUrl("data:application/pdf;base64,JVBERi0=")).toBe(false);
+    expect(isValidIdentificationDataUrl("https://example.com/id.jpg")).toBe(false);
   });
 });
