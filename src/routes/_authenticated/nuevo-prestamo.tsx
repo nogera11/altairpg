@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { IdentificationPhoto } from "@/components/identification-photo";
+import { ExistingClientDetails } from "@/components/existing-client-details";
 import { fileToDataUrl, IDENTIFICATION_BUCKET } from "@/lib/identification";
 import { validarFechaNacimiento } from "@/lib/client-fields";
 import { escanearCredencial } from "@/lib/identification-ai.functions";
@@ -105,25 +106,10 @@ function NuevoPrestamoPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("clientes")
-        .select("id, nombre, telefono, identificacion_path")
+        .select("id, nombre, telefono")
         .order("nombre", { ascending: true });
       if (error) throw error;
       return data ?? [];
-    },
-  });
-
-  const selectedIdentification = clientMode === "existing"
-    ? clients.find((client) => client.id === selectedClientId)?.identificacion_path
-    : null;
-  const { data: identificationUrl } = useQuery({
-    queryKey: ["client-identification", selectedIdentification],
-    enabled: Boolean(selectedIdentification),
-    staleTime: 60_000,
-    queryFn: async () => {
-      if (!selectedIdentification) return null;
-      const { data, error } = await supabase.storage.from(IDENTIFICATION_BUCKET).createSignedUrl(selectedIdentification, 300);
-      if (error) throw error;
-      return data.signedUrl;
     },
   });
 
@@ -378,7 +364,9 @@ function NuevoPrestamoPage() {
                 </option>
               ))}
             </select>
-            {identificationUrl && <img src={identificationUrl} alt="Identificación guardada del cliente" className="aspect-[4/3] w-full rounded-lg border border-border bg-muted object-contain" />}
+            {selectedClientId && (
+              <ExistingClientDetails clientId={selectedClientId} viewerId={user.id} />
+            )}
           </div>
         )}
       </section>
