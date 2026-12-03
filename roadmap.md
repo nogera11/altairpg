@@ -8,4 +8,4 @@
 # Etiqueta "Pendiente" en Ruta
 - [x] Pintar el fondo de la etiqueta en naranja.
 - [x] Dejar el naranja más tenue.
-- [ ] Comprobar el color en pantalla con una sesión de cobrador.
+- [x] Comprobar el color en pantalla con una sesión de cobrador: confirmado por el usuario en su propia sesión.
