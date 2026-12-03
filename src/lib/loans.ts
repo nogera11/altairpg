@@ -131,3 +131,85 @@ export function computeWorkerPortfolioStats(
     montoEnRiesgo: Math.round(montoEnRiesgo * 100) / 100,
   };
 }
+
+export interface CuadreGeneral {
+  totalPrestado: number;
+  totalCobrado: number;
+  saldoPorCobrar: number;
+  cobradoHoy: number;
+  esperadoHoy: number;
+  diferenciaHoy: number;
+  montoAtrasado: number;
+  montoEnRiesgo: number;
+  prestamosActivos: number;
+  clientesAlCorriente: number;
+  clientesAtrasados: number;
+  clientesEnRiesgo: number;
+}
+
+const round2 = (value: number) => Math.round(value * 100) / 100;
+
+/** Cash reconciliation for the whole visible portfolio. */
+export function computeCuadreGeneral(
+  loans: Array<{
+    monto: number;
+    total: number;
+    cuota_diaria: number;
+    plazo_dias: number;
+    fecha_inicio: string;
+    pagos: Array<{ monto: number; created_at: string }>;
+  }>,
+  now: Date = new Date(),
+): CuadreGeneral {
+  let totalPrestado = 0;
+  let totalCobrado = 0;
+  let saldoPorCobrar = 0;
+  let cobradoHoy = 0;
+  let esperadoHoy = 0;
+  let montoAtrasado = 0;
+  let montoEnRiesgo = 0;
+  let prestamosActivos = 0;
+  let clientesAlCorriente = 0;
+  let clientesAtrasados = 0;
+  let clientesEnRiesgo = 0;
+
+  for (const loan of loans) {
+    const progress = computeLoanProgress(loan, loan.pagos, now);
+    const cuota = Number(loan.cuota_diaria) || 0;
+
+    totalPrestado += Number(loan.monto) || 0;
+    totalCobrado += progress.totalPagado;
+    saldoPorCobrar += progress.saldoRestante;
+    cobradoHoy += progress.pagadoHoy;
+
+    if (progress.saldoRestante > 0) {
+      prestamosActivos += 1;
+      esperadoHoy += Math.min(cuota, progress.saldoRestante);
+    }
+
+    if (progress.diasAtraso > 5) {
+      montoEnRiesgo += progress.saldoRestante;
+      clientesEnRiesgo += 1;
+    } else if (progress.diasAtraso >= 1 && progress.diasAtraso <= 3) {
+      montoAtrasado += progress.saldoRestante;
+      clientesAtrasados += 1;
+    } else if (progress.diasAtraso === 0 && progress.saldoRestante > 0) {
+      clientesAlCorriente += 1;
+    }
+  }
+
+  return {
+    totalPrestado: round2(totalPrestado),
+    totalCobrado: round2(totalCobrado),
+    saldoPorCobrar: round2(saldoPorCobrar),
+    cobradoHoy: round2(cobradoHoy),
+    esperadoHoy: round2(esperadoHoy),
+    diferenciaHoy: round2(cobradoHoy - esperadoHoy),
+    montoAtrasado: round2(montoAtrasado),
+    montoEnRiesgo: round2(montoEnRiesgo),
+    prestamosActivos,
+    clientesAlCorriente,
+    clientesAtrasados,
+    clientesEnRiesgo,
+  };
+}
