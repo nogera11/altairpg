@@ -42,6 +42,58 @@ export type Database = {
         }
         Relationships: []
       }
+      comentarios_cobro: {
+        Row: {
+          calificacion: number
+          cliente_id: string
+          cobrador_id: string
+          created_at: string
+          etiqueta_calificacion: string
+          id: string
+          mensaje_generado: string
+          prestamo_id: string
+          situacion: string
+        }
+        ComputedFields: never
+        Insert: {
+          calificacion: number
+          cliente_id: string
+          cobrador_id?: string
+          created_at?: string
+          etiqueta_calificacion?: string
+          id?: string
+          mensaje_generado: string
+          prestamo_id: string
+          situacion: string
+        }
+        Update: {
+          calificacion?: number
+          cliente_id?: string
+          cobrador_id?: string
+          created_at?: string
+          etiqueta_calificacion?: string
+          id?: string
+          mensaje_generado?: string
+          prestamo_id?: string
+          situacion?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comentarios_cobro_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comentarios_cobro_prestamo_id_fkey"
+            columns: ["prestamo_id"]
+            isOneToOne: false
+            referencedRelation: "prestamos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pagos: {
         Row: {
           cobrador_id: string | null

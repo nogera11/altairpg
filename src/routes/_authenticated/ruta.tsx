@@ -1,13 +1,20 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
-import { CheckCircle2, MapPin, Phone, Plus, Search } from "lucide-react";
+import { CheckCircle2, Copy, MapPin, MessageSquareText, Phone, Plus, Search, Sparkles, Star } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  etiquetaDesdePromedio,
+  generarMensajeCobro,
+  type GenerarMensajeResult,
+} from "@/lib/cobro-ai.functions";
 import { computeLoanProgress, formatCurrency } from "@/lib/loans";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -30,8 +37,18 @@ export const Route = createFileRoute("/_authenticated/ruta")({
   component: RutaDelDiaPage,
 });
 
+interface ClienteComentario {
+  id: string;
+  situacion: string;
+  mensajeGenerado: string;
+  calificacion: number;
+  etiqueta: string;
+  createdAt: string;
+}
+
 interface RutaLoanItem {
   id: string;
+  clienteId: string;
   clienteNombre: string;
   clienteTelefono: string;
   clienteDireccion: string;
@@ -40,20 +57,26 @@ interface RutaLoanItem {
   pagadoHoy: number;
   estaAtrasado: boolean;
   diasAtraso: number;
+  promedioComentarios: number | null;
+  comentarios: ClienteComentario[];
 }
 
 function RutaDelDiaPage() {
   const queryClient = useQueryClient();
+  const runGenerarMensaje = useServerFn(generarMensajeCobro);
   const [search, setSearch] = useState("");
   const [selectedLoan, setSelectedLoan] = useState<RutaLoanItem | null>(null);
   const [abonoAmount, setAbonoAmount] = useState("");
+  const [aiLoan, setAiLoan] = useState<RutaLoanItem | null>(null);
+  const [situacion, setSituacion] = useState("");
+  const [aiResult, setAiResult] = useState<GenerarMensajeResult | null>(null);
 
   const { data: loans = [], isLoading } = useQuery({
     queryKey: ["ruta-loans"],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("prestamos")
-        .select("id, total, cuota_diaria, plazo_dias, fecha_inicio, clientes(nombre, telefono, direccion), pagos(monto, created_at)")
+        .select("id, total, cuota_diaria, plazo_dias, fecha_inicio, clientes(id, nombre, telefono, direccion, comentarios_cobro(id, situacion, mensaje_generado, calificacion, etiqueta_calificacion, created_at)), pagos(monto, created_at)")
         .order("created_at", { ascending: false });
       if (error) throw error;
 
@@ -71,8 +94,23 @@ function RutaDelDiaPage() {
           (row.pagos ?? []).map((p) => ({ monto: Number(p.monto), created_at: p.created_at })),
         );
         if (progress.saldoRestante <= 0) continue;
+        const comentarios: ClienteComentario[] = (cliente.comentarios_cobro ?? [])
+          .map((c) => ({
+            id: c.id,
+            situacion: c.situacion,
+            mensajeGenerado: c.mensaje_generado,
+            calificacion: c.calificacion,
+            etiqueta: c.etiqueta_calificacion,
+            createdAt: c.created_at,
+          }))
+          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        const promedioComentarios =
+          comentarios.length > 0
+            ? Math.round((comentarios.reduce((acc, c) => acc + c.calificacion, 0) / comentarios.length) * 10) / 10
+            : null;
         items.push({
           id: row.id,
+          clienteId: cliente.id,
           clienteNombre: cliente.nombre,
           clienteTelefono: cliente.telefono,
           clienteDireccion: cliente.direccion,
@@ -81,6 +119,8 @@ function RutaDelDiaPage() {
           pagadoHoy: progress.pagadoHoy,
           estaAtrasado: progress.estaAtrasado,
           diasAtraso: progress.diasAtraso,
+          promedioComentarios,
+          comentarios,
         });
       }
       // Pending today first, then already paid today
@@ -108,10 +148,59 @@ function RutaDelDiaPage() {
     },
   });
 
+  const generateAiMessage = useMutation({
+    mutationFn: (item: RutaLoanItem) =>
+      runGenerarMensaje({
+        data: {
+          clienteId: item.clienteId,
+          prestamoId: item.id,
+          clienteNombre: item.clienteNombre,
+          saldoRestante: item.saldoRestante,
+          cuotaDiaria: item.cuotaDiaria,
+          diasAtraso: item.diasAtraso,
+          situacion,
+        },
+      }),
+    onSuccess: (res) => {
+      setAiResult(res);
+      setSituacion("");
+      toast.success("Mensaje generado y comentario calificado");
+      void queryClient.invalidateQueries({ queryKey: ["ruta-loans"] });
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : "No se pudo generar el mensaje");
+    },
+  });
+
   function openAbonoModal(item: RutaLoanItem) {
     setSelectedLoan(item);
     const suggested = Math.min(item.cuotaDiaria, item.saldoRestante);
     setAbonoAmount(String(suggested));
+  }
+
+  function openAiModal(item: RutaLoanItem) {
+    setAiLoan(item);
+    setSituacion("");
+    setAiResult(null);
+  }
+
+  function handleGenerateAi(e: FormEvent) {
+    e.preventDefault();
+    if (!aiLoan) return;
+    if (situacion.trim().length < 5) {
+      toast.error("Describe la situación de pago del cliente");
+      return;
+    }
+    generateAiMessage.mutate(aiLoan);
+  }
+
+  async function handleCopyMessage(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success("Mensaje copiado");
+    } catch {
+      toast.error("No se pudo copiar el mensaje");
+    }
   }
 
   function handleConfirmAbono(e: FormEvent) {
@@ -203,6 +292,12 @@ function RutaDelDiaPage() {
                         {item.clienteDireccion}
                       </span>
                     )}
+                    {item.promedioComentarios !== null && (
+                      <span className="inline-flex items-center gap-1 font-semibold text-primary">
+                        <Star className="h-3.5 w-3.5 fill-current" />
+                        {item.promedioComentarios.toFixed(1)}/5 ({etiquetaDesdePromedio(item.promedioComentarios)})
+                      </span>
+                    )}
                   </div>
                 </div>
                 {item.pagadoHoy > 0 ? (
@@ -236,13 +331,24 @@ function RutaDelDiaPage() {
                 </div>
               </div>
 
-              <Button
-                type="button"
-                onClick={() => openAbonoModal(item)}
-                className="h-14 w-full rounded-xl bg-success text-base font-bold text-success-foreground hover:bg-success/90"
-              >
-                Registrar Abono
-              </Button>
+              <div className="grid grid-cols-[1fr_auto] gap-2">
+                <Button
+                  type="button"
+                  onClick={() => openAbonoModal(item)}
+                  className="h-14 w-full rounded-xl bg-success text-base font-bold text-success-foreground hover:bg-success/90"
+                >
+                  Registrar Abono
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => openAiModal(item)}
+                  className="h-14 rounded-xl px-4 font-bold"
+                >
+                  <MessageSquareText className="mr-1.5 h-5 w-5 text-primary" />
+                  Mensaje IA
+                </Button>
+              </div>
             </article>
           ))}
         </div>
@@ -306,6 +412,118 @@ function RutaDelDiaPage() {
               {registerPayment.isPending ? "Guardando abono..." : "Confirmar Abono"}
             </Button>
           </form>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={Boolean(aiLoan)} onOpenChange={(open) => !open && setAiLoan(null)}>
+        <DialogContent className="max-h-[90vh] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-xl font-bold">
+              <Sparkles className="h-5 w-5 text-primary" />
+              Mensaje de cobro con IA
+            </DialogTitle>
+            <DialogDescription>
+              {aiLoan?.clienteNombre} · Saldo:{" "}
+              <strong className="text-foreground">
+                {aiLoan ? formatCurrency(aiLoan.saldoRestante) : ""}
+              </strong>
+            </DialogDescription>
+          </DialogHeader>
+
+          {(() => {
+            const currentLoan = loans.find((l) => l.id === aiLoan?.id) ?? aiLoan;
+            const promedio = aiResult?.promedio ?? currentLoan?.promedioComentarios ?? null;
+            const totalComentarios = aiResult?.totalComentarios ?? currentLoan?.comentarios.length ?? 0;
+            const comentarios = currentLoan?.comentarios ?? [];
+
+            return (
+              <div className="space-y-4 pt-1">
+                {promedio !== null && (
+                  <div className="flex items-center justify-between rounded-xl bg-primary/10 px-3.5 py-2.5">
+                    <span className="text-xs font-semibold text-foreground">Calificativo promedio</span>
+                    <span className="inline-flex items-center gap-1 text-sm font-bold text-primary">
+                      <Star className="h-4 w-4 fill-current" />
+                      {promedio.toFixed(1)} / 5 · {etiquetaDesdePromedio(promedio)} ({totalComentarios})
+                    </span>
+                  </div>
+                )}
+
+                <form onSubmit={handleGenerateAi} className="space-y-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="situacion-pago" className="text-sm font-semibold">
+                      Situación de pago del cliente
+                    </Label>
+                    <Textarea
+                      id="situacion-pago"
+                      value={situacion}
+                      onChange={(e) => setSituacion(e.target.value)}
+                      placeholder="Ej. Prometió abonar mañana por la tarde porque hoy no abrió su negocio..."
+                      rows={3}
+                      className="rounded-xl text-base"
+                      required
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    disabled={generateAiMessage.isPending}
+                    className="h-13 w-full rounded-xl text-base font-bold"
+                  >
+                    <Sparkles className="mr-2 h-4 w-4" />
+                    {generateAiMessage.isPending ? "Redactando mensaje..." : "Generar mensaje respetuoso"}
+                  </Button>
+                </form>
+
+                {aiResult && (
+                  <div className="space-y-2.5 rounded-xl border border-primary/30 bg-card p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-primary">Mensaje sugerido</span>
+                      <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-bold text-secondary-foreground">
+                        Calificación: {aiResult.calificacion}/5 ({aiResult.etiqueta})
+                      </span>
+                    </div>
+                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">
+                      {aiResult.mensajeGenerado}
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void handleCopyMessage(aiResult.mensajeGenerado)}
+                      className="h-10 w-full rounded-xl font-semibold"
+                    >
+                      <Copy className="mr-1.5 h-4 w-4" />
+                      Copiar mensaje
+                    </Button>
+                  </div>
+                )}
+
+                {comentarios.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                      Comentarios recientes ({comentarios.length})
+                    </p>
+                    <div className="space-y-2">
+                      {comentarios.slice(0, 5).map((c) => (
+                        <div key={c.id} className="rounded-xl border border-border bg-muted/40 p-3 text-xs">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-foreground">
+                              {c.calificacion}/5 · {c.etiqueta}
+                            </span>
+                            <span className="text-muted-foreground">
+                              {new Date(c.createdAt).toLocaleDateString("es-MX", {
+                                day: "2-digit",
+                                month: "short",
+                              })}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-muted-foreground">{c.situacion}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </DialogContent>
       </Dialog>
     </div>
