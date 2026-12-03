@@ -321,7 +321,7 @@ function AdminPage() {
           </div>
 
           <section className="rounded-2xl bg-primary p-5 text-primary-foreground shadow-xs">
-            <p className="text-sm font-semibold opacity-90">CAPITAL</p>
+            <p className="text-sm font-semibold opacity-90">TOTAL CARTERA</p>
             <p className="mt-1 text-3xl font-bold tabular-nums">
               {formatCurrency(stats.montoTotalPrestado)}
             </p>
