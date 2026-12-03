@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { IdentificationPhoto } from "@/components/identification-photo";
 import { fileToDataUrl, IDENTIFICATION_BUCKET } from "@/lib/identification";
+import { validarFechaNacimiento } from "@/lib/client-fields";
 import { escanearCredencial } from "@/lib/identification-ai.functions";
 
 export const Route = createFileRoute("/_authenticated/nuevo-prestamo")({
@@ -40,6 +41,7 @@ function NuevoPrestamoPage() {
   const [tipoNegocio, setTipoNegocio] = useState("");
   const [nombre, setNombre] = useState("");
   const [telefono, setTelefono] = useState("");
+  const [fechaNacimiento, setFechaNacimiento] = useState("");
   const [direccion, setDireccion] = useState("");
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [gpsStatus, setGpsStatus] = useState<"idle" | "loading" | "ok" | "error">("idle");
@@ -171,6 +173,7 @@ function NuevoPrestamoPage() {
             tipo_negocio: tipoNegocio.trim(),
             nombre: nombre.trim(),
             telefono: telefono.trim(),
+            fecha_nacimiento: fechaNacimiento.trim() || null,
             direccion: direccion.trim(),
             latitud: coords?.lat ?? null,
             longitud: coords?.lng ?? null,
@@ -219,6 +222,13 @@ function NuevoPrestamoPage() {
     if (clientMode === "existing" && !selectedClientId) {
       toast.error("Selecciona un cliente");
       return;
+    }
+    if (clientMode === "new") {
+      const errorFecha = validarFechaNacimiento(fechaNacimiento);
+      if (errorFecha) {
+        toast.error(errorFecha);
+        return;
+      }
     }
     if (!Number.isFinite(parsedMonto) || parsedMonto <= 0) {
       toast.error("El monto prestado debe ser mayor a cero");
@@ -295,6 +305,17 @@ function NuevoPrestamoPage() {
                 value={telefono}
                 onChange={(e) => setTelefono(e.target.value)}
                 placeholder="Ej. 555 123 4567"
+                className="h-13 rounded-xl text-base"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="cliente-fecha-nacimiento" className="text-sm font-semibold">Fecha de nacimiento</Label>
+              <Input
+                id="cliente-fecha-nacimiento"
+                type="date"
+                value={fechaNacimiento}
+                max={new Date().toLocaleDateString("en-CA")}
+                onChange={(e) => setFechaNacimiento(e.target.value)}
                 className="h-13 rounded-xl text-base"
               />
             </div>

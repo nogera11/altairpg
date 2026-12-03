@@ -20,3 +20,8 @@
 - [x] Marcar como atrasado cuando hay visita sin cobro hoy, sin cambiar el saldo.
 - [x] Ejecutar las pruebas de cálculo (9 aprobadas) y comprobar la restricción de montos; compilación correcta.
 - [ ] Verificar el registro en pantalla: bloqueado por rechazo de la cuenta temporal de prueba.
+
+# Fecha de nacimiento del cliente
+- [ ] Agregar la columna en la base de datos.
+- [ ] Mostrar el campo en el formulario de registro y guardarlo.
+- [ ] Probar la validación de la fecha y compilar.

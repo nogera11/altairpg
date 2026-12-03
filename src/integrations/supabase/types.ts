@@ -19,6 +19,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           direccion: string
+          fecha_nacimiento: string | null
           id: string
           identificacion_path: string | null
           latitud: number | null
@@ -32,6 +33,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           direccion?: string
+          fecha_nacimiento?: string | null
           id?: string
           identificacion_path?: string | null
           latitud?: number | null
@@ -44,6 +46,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           direccion?: string
+          fecha_nacimiento?: string | null
           id?: string
           identificacion_path?: string | null
           latitud?: number | null
