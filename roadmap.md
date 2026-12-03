@@ -1,5 +1,6 @@
 # Cuadre General
 - [x] Conservar los totales de cartera.
-- [ ] Agrupar los cobros por cobrador del equipo autorizado.
-- [ ] Mostrar los cobros diarios de los últimos siete días.
-- [ ] Probar los cálculos y comprobar la pantalla.
+- [x] Agrupar los cobros por cobrador del equipo autorizado.
+- [x] Mostrar los cobros diarios de los últimos siete días.
+- [x] Probar los cálculos: seis pruebas aprobadas y compilación correcta.
+- [ ] Comprobar la pantalla con datos reales: bloqueado por falta de sesión autorizada; se rechazó la cuenta temporal.
