@@ -22,6 +22,6 @@
 - [ ] Verificar el registro en pantalla: bloqueado por rechazo de la cuenta temporal de prueba.
 
 # Fecha de nacimiento del cliente
-- [ ] Agregar la columna en la base de datos.
-- [ ] Mostrar el campo en el formulario de registro y guardarlo.
-- [ ] Probar la validación de la fecha y compilar.
+- [x] Agregar la columna en la base de datos.
+- [x] Mostrar el campo en el formulario de registro y guardarlo.
+- [x] Probar la validación de la fecha y compilar.
