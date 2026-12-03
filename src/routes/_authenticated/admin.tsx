@@ -9,6 +9,7 @@ import {
   createWorkerAccount,
   listTeamMembers,
   updateWorkerAccount,
+  type AppRole,
   type TeamMember,
 } from "@/lib/admin.functions";
 import { computeLoanProgress, computeWorkerPortfolioStats, formatCurrency } from "@/lib/loans";
@@ -37,6 +38,12 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminPage,
 });
 
+function formatRoleLabel(role: AppRole): string {
+  if (role === "admin") return "Administrador";
+  if (role === "admin_ruta") return "Admin de ruta";
+  return "Cobrador";
+}
+
 function AdminPage() {
   const { user } = Route.useRouteContext();
   const queryClient = useQueryClient();
@@ -46,13 +53,13 @@ function AdminPage() {
   // Create worker form state
   const [newUsername, setNewUsername] = useState("");
   const [newPassword, setNewPassword] = useState("");
-  const [newRole, setNewRole] = useState<"cobrador" | "admin">("cobrador");
+  const [newRole, setNewRole] = useState<AppRole>("cobrador");
 
   // Edit worker dialog state
   const [editingMember, setEditingMember] = useState<TeamMember | null>(null);
   const [editUsername, setEditUsername] = useState("");
   const [editPassword, setEditPassword] = useState("");
-  const [editRole, setEditRole] = useState<"cobrador" | "admin">("cobrador");
+  const [editRole, setEditRole] = useState<AppRole>("cobrador");
 
   const { data: role, isLoading: loadingRole } = useQuery({
     queryKey: ["user-role", user.id],
@@ -67,10 +74,12 @@ function AdminPage() {
   });
 
   const isAdmin = role === "admin";
+  const isRouteAdmin = role === "admin_ruta";
+  const canManageTeam = isAdmin || isRouteAdmin;
 
   const { data: team = [], isLoading: loadingTeam } = useQuery({
     queryKey: ["admin-team"],
-    enabled: isAdmin,
+    enabled: canManageTeam,
     queryFn: () => listTeamMembers(),
   });
 
@@ -82,7 +91,7 @@ function AdminPage() {
 
   const { data: workerData, isLoading: loadingWorker } = useQuery({
     queryKey: ["admin-worker-portfolio", selectedWorkerId],
-    enabled: isAdmin && Boolean(selectedWorkerId),
+    enabled: canManageTeam && Boolean(selectedWorkerId),
     queryFn: async () => {
       const { data, error } = await supabase
         .from("clientes")
@@ -139,7 +148,7 @@ function AdminPage() {
   });
 
   const createWorker = useMutation({
-    mutationFn: (payload: { username: string; password: string; role: "admin" | "cobrador" }) =>
+    mutationFn: (payload: { username: string; password: string; role: AppRole }) =>
       createWorkerAccount({ data: payload }),
     onSuccess: () => {
       toast.success("Trabajador creado correctamente");
@@ -156,7 +165,7 @@ function AdminPage() {
       targetUserId: string;
       username?: string;
       password?: string;
-      role: "admin" | "cobrador";
+      role: AppRole;
     }) => updateWorkerAccount({ data: payload }),
     onSuccess: () => {
       toast.success("Trabajador actualizado");
@@ -169,7 +178,11 @@ function AdminPage() {
 
   function handleCreateWorker(e: FormEvent) {
     e.preventDefault();
-    createWorker.mutate({ username: newUsername, password: newPassword, role: newRole });
+    createWorker.mutate({
+      username: newUsername,
+      password: newPassword,
+      role: isRouteAdmin ? "cobrador" : newRole,
+    });
   }
 
   function openEditDialog(member: TeamMember) {
@@ -186,10 +199,10 @@ function AdminPage() {
       targetUserId: string;
       username?: string;
       password?: string;
-      role: "admin" | "cobrador";
+      role: AppRole;
     } = {
       targetUserId: editingMember.userId,
-      role: editRole,
+      role: isRouteAdmin ? "cobrador" : editRole,
     };
     if (editUsername.trim() && editUsername.trim() !== editingMember.username) {
       payload.username = editUsername.trim();
@@ -204,7 +217,7 @@ function AdminPage() {
     return <div className="h-40 animate-pulse rounded-2xl border border-border bg-card" />;
   }
 
-  if (!isAdmin) {
+  if (!canManageTeam) {
     return (
       <div className="space-y-3 rounded-2xl border border-border bg-card p-6 text-center">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-destructive/12 text-destructive">
@@ -234,7 +247,9 @@ function AdminPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold tracking-tight text-foreground">Panel de Administrador</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-foreground">
+        {isRouteAdmin ? "Panel de Admin de Ruta" : "Panel de Administrador"}
+      </h1>
 
       <div className="grid grid-cols-2 gap-2">
         <Button
@@ -271,11 +286,13 @@ function AdminPage() {
               className="flex h-13 w-full rounded-xl border border-input bg-background px-3 text-base font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {team.length === 0 ? (
-                <option value="">Cargando trabajadores...</option>
+                <option value="">
+                  {loadingTeam ? "Cargando trabajadores..." : "Aún no tienes trabajadores creados"}
+                </option>
               ) : (
                 team.map((m) => (
                   <option key={m.userId} value={m.userId}>
-                    {m.username} ({m.role === "admin" ? "Administrador" : "Cobrador"})
+                    {m.username} ({formatRoleLabel(m.role)})
                   </option>
                 ))
               )}
@@ -417,18 +434,21 @@ function AdminPage() {
                 required
               />
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="new-worker-role" className="text-sm font-semibold">Rol</Label>
-              <select
-                id="new-worker-role"
-                value={newRole}
-                onChange={(e) => setNewRole(e.target.value as "cobrador" | "admin")}
-                className="flex h-13 w-full rounded-xl border border-input bg-background px-3 text-base font-semibold text-foreground"
-              >
-                <option value="cobrador">Cobrador</option>
-                <option value="admin">Administrador</option>
-              </select>
-            </div>
+            {isAdmin && (
+              <div className="space-y-1.5">
+                <Label htmlFor="new-worker-role" className="text-sm font-semibold">Rol</Label>
+                <select
+                  id="new-worker-role"
+                  value={newRole}
+                  onChange={(e) => setNewRole(e.target.value as AppRole)}
+                  className="flex h-13 w-full rounded-xl border border-input bg-background px-3 text-base font-semibold text-foreground"
+                >
+                  <option value="cobrador">Cobrador</option>
+                  <option value="admin_ruta">Administrador de ruta</option>
+                  <option value="admin">Administrador</option>
+                </select>
+              </div>
+            )}
             <Button type="submit" disabled={createWorker.isPending} className="h-13 w-full rounded-xl text-base font-bold">
               {createWorker.isPending ? "Creando..." : "Crear trabajador"}
             </Button>
@@ -438,6 +458,10 @@ function AdminPage() {
             <h2 className="text-base font-bold text-foreground">Trabajadores registrados</h2>
             {loadingTeam ? (
               <div className="h-32 animate-pulse rounded-2xl border border-border bg-card" />
+            ) : team.length === 0 ? (
+              <div className="rounded-2xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">
+                Aún no has creado trabajadores. Usa el formulario de arriba para agregar el primero.
+              </div>
             ) : (
               team.map((member) => {
                 const isSelf = member.userId === user.id;
@@ -449,7 +473,7 @@ function AdminPage() {
                     <div className="min-w-0">
                       <p className="truncate text-sm font-bold text-foreground">{member.username}</p>
                       <p className="mt-0.5 text-xs font-semibold text-primary">
-                        {member.role === "admin" ? "Administrador" : "Cobrador"}
+                        {formatRoleLabel(member.role)}
                         {isSelf ? " (Tú)" : ""}
                       </p>
                     </div>
@@ -503,16 +527,17 @@ function AdminPage() {
                 className="h-13 rounded-xl text-base"
               />
             </div>
-            {editingMember?.userId !== user.id && (
+            {isAdmin && editingMember?.userId !== user.id && (
               <div className="space-y-1.5">
                 <Label htmlFor="edit-worker-role" className="text-sm font-semibold">Rol</Label>
                 <select
                   id="edit-worker-role"
                   value={editRole}
-                  onChange={(e) => setEditRole(e.target.value as "cobrador" | "admin")}
+                  onChange={(e) => setEditRole(e.target.value as AppRole)}
                   className="flex h-13 w-full rounded-xl border border-input bg-background px-3 text-base font-semibold text-foreground"
                 >
                   <option value="cobrador">Cobrador</option>
+                  <option value="admin_ruta">Administrador de ruta</option>
                   <option value="admin">Administrador</option>
                 </select>
               </div>

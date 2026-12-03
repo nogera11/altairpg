@@ -45,8 +45,17 @@ function AuthenticatedLayout() {
     { to: "/ruta" as const, label: "Ruta", icon: ListChecks },
     { to: "/nuevo-prestamo" as const, label: "Nuevo", icon: PlusCircle },
     { to: "/resumen" as const, label: "Resumen", icon: BarChart3 },
-    ...(role === "admin" ? [{ to: "/admin" as const, label: "Admin", icon: Shield }] : []),
+    ...(role === "admin" || role === "admin_ruta"
+      ? [{ to: "/admin" as const, label: "Admin", icon: Shield }]
+      : []),
   ];
+
+  const roleLabel =
+    role === "admin"
+      ? "Administrador"
+      : role === "admin_ruta"
+        ? "Admin de ruta"
+        : "Cobrador";
 
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -59,7 +68,7 @@ function AuthenticatedLayout() {
                 ALTAiR
               </p>
               <p className="mt-0.5 text-xs font-semibold text-primary">
-                {role === "admin" ? "Administrador" : "Cobrador"}
+                {roleLabel}
               </p>
             </div>
           </div>

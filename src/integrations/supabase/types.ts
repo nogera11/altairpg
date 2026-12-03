@@ -144,17 +144,20 @@ export type Database = {
       }
       user_roles: {
         Row: {
+          created_by: string | null
           id: string
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          created_by?: string | null
           id?: string
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
         Update: {
+          created_by?: string | null
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
@@ -173,10 +176,14 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_managed_by: {
+        Args: { _manager_id: string; _worker_id: string }
+        Returns: boolean
+      }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
-      app_role: "admin" | "cobrador"
+      app_role: "admin" | "cobrador" | "admin_ruta"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -304,7 +311,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "cobrador"],
+      app_role: ["admin", "cobrador", "admin_ruta"],
     },
   },
 } as const
