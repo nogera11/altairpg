@@ -30,3 +30,4 @@ use the editor.
 <!-- LOVABLE:END -->
 
 - Store client identification images in private Storage with owner/manager-scoped read policies and only store their object paths on clients; sensitive documents must never use public URLs.
+- Open admin identification previews in an on-demand dialog using short-lived signed URLs; portfolio lists must not eagerly load private documents.

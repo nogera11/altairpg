@@ -16,6 +16,7 @@ import { computeLoanProgress, computeWorkerPortfolioStats, formatCurrency } from
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { IdentificationViewer } from "@/components/identification-viewer";
 import {
   Dialog,
   DialogContent,
@@ -98,7 +99,7 @@ function AdminPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("clientes")
-        .select("id, nombre, telefono, direccion, prestamos(id, monto, total, cuota_diaria, plazo_dias, fecha_inicio, pagos(monto, created_at))")
+        .select("id, nombre, telefono, direccion, identificacion_path, prestamos(id, monto, total, cuota_diaria, plazo_dias, fecha_inicio, pagos(monto, created_at))")
         .eq("created_by", selectedWorkerId)
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -138,6 +139,7 @@ function AdminPage() {
           nombre: c.nombre,
           telefono: c.telefono,
           direccion: c.direccion,
+          identificacionPath: c.identificacion_path,
           prestamosCount: (c.prestamos ?? []).length,
           prestadoTotal: Math.round(prestadoTotal * 100) / 100,
           saldoTotal: Math.round(saldoTotal * 100) / 100,
@@ -393,7 +395,7 @@ function AdminPage() {
                   key={c.id}
                   className="flex items-start justify-between gap-3 rounded-2xl border border-border bg-card p-4"
                 >
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <p className="truncate font-bold text-foreground">{c.nombre}</p>
                     <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
                       {c.telefono && (
@@ -409,6 +411,7 @@ function AdminPage() {
                         </span>
                       )}
                     </div>
+                    <IdentificationViewer path={c.identificacionPath} clientName={c.nombre} />
                   </div>
                   <div className="flex shrink-0 items-center gap-2.5">
                     <div className="text-right">
