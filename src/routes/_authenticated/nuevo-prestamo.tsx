@@ -18,8 +18,10 @@ import { ExistingClientDetails } from "@/components/existing-client-details";
 import { fileToDataUrl, IDENTIFICATION_BUCKET } from "@/lib/identification";
 import { validarFechaNacimiento } from "@/lib/client-fields";
 import { escanearCredencial } from "@/lib/identification-ai.functions";
+import { renewalClientSearch } from "@/lib/loan-renewal";
 
 export const Route = createFileRoute("/_authenticated/nuevo-prestamo")({
+  validateSearch: renewalClientSearch,
   head: () => ({
     meta: [
       { title: "Nuevo Préstamo — ALTAiR" },
@@ -39,9 +41,13 @@ function NuevoPrestamoPage() {
   const queryClient = useQueryClient();
   const runReverseGeocode = useServerFn(reverseGeocodeCoords);
   const runScanCredential = useServerFn(escanearCredencial);
+  const { cliente } = Route.useSearch();
 
-  const [clientMode, setClientMode] = useState<"new" | "existing">("new");
-  const [selectedClientId, setSelectedClientId] = useState("");
+  const [clientMode, setClientMode] = useState<"new" | "existing">(cliente ? "existing" : "new");
+  const [selectedClientId, setSelectedClientId] = useState(cliente ?? "");
+  useEffect(() => {
+    if (cliente) { setClientMode("existing"); setSelectedClientId(cliente); }
+  }, [cliente]);
   const [tipoNegocio, setTipoNegocio] = useState("");
   const [nombre, setNombre] = useState("");
   const [telefono, setTelefono] = useState("");
@@ -115,7 +121,7 @@ function NuevoPrestamoPage() {
   }, [clientMode, gpsStatus, captureGps]);
 
   const { data: clients = [] } = useQuery({
-    queryKey: ["clientes-list"],
+    queryKey: ["clientes-list", user.id],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("clientes")
@@ -207,6 +213,8 @@ function NuevoPrestamoPage() {
       void queryClient.invalidateQueries({ queryKey: ["ruta-loans"] });
       void queryClient.invalidateQueries({ queryKey: ["clientes-list"] });
       void queryClient.invalidateQueries({ queryKey: ["resumen-data"] });
+      void queryClient.invalidateQueries({ queryKey: ["historial-creditos", user.id] });
+      void queryClient.invalidateQueries({ queryKey: ["existing-client-details", user.id] });
       void navigate({ to: "/ruta" });
     },
     onError: (error) => {

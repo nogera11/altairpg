@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { canRenewCredit } from "@/lib/loan-renewal";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState, type FormEvent } from "react";
 import { ChevronDown, Plus, Search } from "lucide-react";
@@ -28,6 +29,7 @@ interface CreditPayment {
 
 interface CreditRow {
   id: string;
+  clienteId: string;
   clienteNombre: string;
   clienteTelefono: string;
   monto: number;
@@ -160,6 +162,7 @@ function HistorialPage() {
 
         return {
           id: row.id,
+          clienteId: row.cliente_id,
           clienteNombre: row.clientes?.nombre ?? "Cliente",
           clienteTelefono: row.clientes?.telefono ?? "",
           monto: Number(row.monto),
@@ -342,6 +345,13 @@ function HistorialPage() {
                   <Button type="button" className="mt-3 h-12 w-full gap-2 rounded-xl font-semibold"
                     onClick={() => { setSelectedCredit(credit); amountInput.setAmount(String(Math.min(credit.cuotaDiaria, credit.saldo))); }}>
                     <Plus className="h-5 w-5" /> Registrar abono
+                  </Button>
+                )}
+                {canRenewCredit(credit.status, credit.clienteId) && (
+                  <Button asChild className="mt-3 h-12 w-full gap-2 rounded-xl font-semibold">
+                    <Link to="/nuevo-prestamo" search={{ cliente: credit.clienteId }}>
+                      <Plus className="h-5 w-5" /> Nuevo préstamo
+                    </Link>
                   </Button>
                 )}
                 <Button

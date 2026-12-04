@@ -37,6 +37,7 @@ use the editor.
 - Derive reconciliation comparisons from the same RLS-visible loan payments, grouped by payment collector and local calendar date; load worker names through the authorized team function and key queries by viewer to prevent mixed-session summaries.
 - Treat zero payments as persisted no-collection visits in the shared loan-progress calculation so route and portfolio states agree without inflating collections.
 - Credit history reads RLS-visible loans and payments keyed by viewer and uses shared loan progress; payment writes use the existing authenticated payments table and invalidate related portfolio views to keep balances consistent.
+- Renewal links pass a validated client ID in the new-loan route search; the existing-client form and RLS-visible client list are reused so renewal does not duplicate clients or bypass access checks.
 - Pass every freshly selected identification file, from camera or gallery, directly to the authenticated scanner and validate extracted birth dates with the shared client validator; this avoids missed or stale photo scans and invalid form dates.
 - Activate camera capture through a native file input over its styled label with image/* and environment capture, not a scripted click on display:none; Android camera providers need a directly activated, broadly image-compatible picker.
 - Guard the client record and default absent loan, message, and payment collections before rendering existing-client details; incomplete query results must not crash the loan form.

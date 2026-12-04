@@ -53,6 +53,8 @@
 - [x] Comprobar cálculos y presentación con datos de prueba a 320, 390 y 1009 px; 114 pruebas aprobadas.
 
 # Historial de crédito
+- [x] Añadir «Nuevo préstamo» en créditos liquidados y abrir el formulario con el cliente existente seleccionado.
+- [ ] Verificar selección y renovación en pantalla: requiere sesión autorizada; cuenta temporal rechazada anteriormente.
 - [x] Añadir registro de abonos en créditos activos y actualizar historial, ruta y resumen; 21 pruebas aprobadas.
 - [x] Añadir el botón "Historial de crédito" al menú lateral, arriba de Cuadre General.
 - [x] Crear la página con cada crédito, sus abonos, saldo y estado.
