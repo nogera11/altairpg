@@ -54,5 +54,6 @@
 
 # Cámara en Samsung A07
 - [x] Usar apertura nativa directa de cámara y filtro de imágenes compatible con Android.
-- [ ] Comprobar selección y análisis de la fotografía en navegador.
+- [x] Comprobar toque, selección y envío al escaneo en una prueba aislada; 11 pruebas aprobadas.
+- [ ] Comprobar formulario completo con sesión: cuenta temporal rechazada.
 - [ ] Confirmar apertura de la cámara en el Samsung A07 físico: pendiente del usuario.
