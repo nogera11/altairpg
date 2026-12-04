@@ -1,8 +1,17 @@
+import { useState } from "react";
 import { createFileRoute, Link, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BarChart3, ListChecks, LogOut, PlusCircle, Shield } from "lucide-react";
+import { BarChart3, ListChecks, LogOut, PlusCircle, Settings, Shield } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
@@ -21,6 +30,7 @@ function AuthenticatedLayout() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const { data: role } = useQuery({
     queryKey: ["user-role", user.id],
@@ -61,6 +71,16 @@ function AuthenticatedLayout() {
     <div className="min-h-screen bg-background pb-24">
       <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-sm">
         <div className="relative mx-auto flex h-16 max-w-lg items-center justify-end px-4">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Abrir ajustes"
+            onClick={() => setMenuOpen(true)}
+            className="absolute left-3 top-1/2 h-10 w-10 -translate-y-1/2 rounded-xl"
+          >
+            <Settings className="h-5 w-5" />
+          </Button>
           <div className="absolute left-1/2 flex -translate-x-1/2 items-center gap-2.5">
             <img src="/icon.svg" alt="ALTAiR" className="h-9 w-9 rounded-xl" />
             <div>
@@ -84,6 +104,65 @@ function AuthenticatedLayout() {
           </Button>
         </div>
       </header>
+
+      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+        <SheetContent
+          side="left"
+          className="flex w-72 flex-col gap-0 p-0"
+        >
+          <SheetHeader className="border-b border-border px-5 py-4 text-left">
+            <div className="flex items-center gap-2.5">
+              <img src="/icon.svg" alt="ALTAiR" className="h-9 w-9 rounded-xl" />
+              <div>
+                <SheetTitle className="font-[var(--font-display)] text-lg font-bold leading-none">
+                  ALTAiR
+                </SheetTitle>
+                <p className="mt-0.5 text-xs font-semibold text-primary">
+                  {roleLabel}
+                </p>
+              </div>
+            </div>
+          </SheetHeader>
+          <div className="flex-1 overflow-y-auto px-3 py-3">
+            <p className="px-2 pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Ajustes
+            </p>
+            <nav className="flex flex-col gap-1" aria-label="Ajustes">
+              {navItems.map(({ to, label, icon: Icon }) => {
+                const active = pathname === to;
+                return (
+                  <SheetClose asChild key={to}>
+                    <Link
+                      to={to}
+                      className={
+                        active
+                          ? "flex min-h-12 items-center gap-3 rounded-xl bg-primary px-3 font-bold text-primary-foreground"
+                          : "flex min-h-12 items-center gap-3 rounded-xl px-3 font-medium text-muted-foreground transition-colors hover:bg-muted"
+                      }
+                    >
+                      <Icon className="h-5 w-5" />
+                      <span>{label}</span>
+                    </Link>
+                  </SheetClose>
+                );
+              })}
+            </nav>
+          </div>
+          <SheetFooter className="border-t border-border p-3">
+            <SheetClose asChild>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full justify-start gap-2 rounded-xl font-semibold"
+                onClick={() => void handleSignOut()}
+              >
+                <LogOut className="h-4 w-4" />
+                Cerrar sesión
+              </Button>
+            </SheetClose>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>
 
       <main className="mx-auto max-w-lg px-4 pt-4">
         <Outlet />
