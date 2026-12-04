@@ -66,3 +66,9 @@
 - [x] Comprobar toque, selección y envío al escaneo en una prueba aislada; 11 pruebas aprobadas.
 - [ ] Comprobar formulario completo con sesión: cuenta temporal rechazada.
 - [ ] Confirmar apertura de la cámara en el Samsung A07 físico: pendiente del usuario.
+
+# Teléfono que abre la aplicación de llamadas
+- [x] Abrir el marcador con el número ya escrito al tocar el teléfono del cliente.
+- [x] Aplicar el mismo enlace en la ruta del día, el panel de administración y la ficha del cliente existente.
+- [x] Probar el número saneado y el enlace: 130 pruebas aprobadas y compilación correcta.
+- [ ] Comprobarlo en el teléfono del usuario: la sesión propia sigue sin poderse abrir desde aquí.

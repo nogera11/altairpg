@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
-import { BarChart3, MapPin, Pencil, Phone, Shield, Trash2, UserPlus, Users } from "lucide-react";
+import { BarChart3, MapPin, Pencil, Shield, Trash2, UserPlus, Users } from "lucide-react";
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { IdentificationViewer } from "@/components/identification-viewer";
+import { PhoneLink } from "@/components/phone-link";
 import {
   Dialog,
   DialogContent,
@@ -413,10 +414,7 @@ function AdminPage() {
                     <p className="truncate font-bold text-foreground">{c.nombre}</p>
                     <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
                       {c.telefono && (
-                        <span className="inline-flex items-center gap-1">
-                          <Phone className="h-3.5 w-3.5" />
-                          {c.telefono}
-                        </span>
+                        <PhoneLink telefono={c.telefono} />
                       )}
                       {c.direccion && (
                         <span className="inline-flex items-center gap-1 truncate">

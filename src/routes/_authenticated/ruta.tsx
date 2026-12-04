@@ -9,7 +9,6 @@ import {
   MapPin,
   MessageSquareText,
   Navigation,
-  Phone,
   Plus,
   Route as RouteIcon,
   Search,
@@ -31,6 +30,7 @@ import { parseAmountText } from "@/lib/amounts";
 import { useAmountInput } from "@/hooks/use-amount-input";
 import { SortableClientList } from "@/components/sortable-client-list";
 import { CollectionMenu } from "@/components/collection-menu";
+import { PhoneLink } from "@/components/phone-link";
 import { computeLoanProgress, formatCurrency, getLocalDateKey } from "@/lib/loans";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -520,10 +520,7 @@ function RutaDelDiaPage() {
                   <h2 className="truncate text-lg font-bold text-foreground">{item.clienteNombre}</h2>
                   <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                     {item.clienteTelefono && (
-                      <span className="inline-flex items-center gap-1">
-                        <Phone className="h-3.5 w-3.5" />
-                        {item.clienteTelefono}
-                      </span>
+                      <PhoneLink telefono={item.clienteTelefono} />
                     )}
                     {item.clienteDireccion && (
                       <span className="inline-flex items-center gap-1 truncate">

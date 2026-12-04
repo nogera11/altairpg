@@ -3,6 +3,7 @@ import { MapPin, Star } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { IDENTIFICATION_BUCKET } from "@/lib/identification";
 import { computeLoanProgress, formatCurrency } from "@/lib/loans";
+import { PhoneLink } from "@/components/phone-link";
 
 interface ExistingClientDetailsProps {
   clientId: string;
@@ -101,7 +102,16 @@ export function ExistingClientDetails({ clientId, viewerId }: ExistingClientDeta
           )}
           <div>
             <dt className="text-xs text-muted-foreground">Teléfono</dt>
-            <dd className="font-medium text-foreground">{client.telefono || "Sin teléfono"}</dd>
+            <dd className="font-medium text-foreground">
+              {client.telefono ? (
+                <PhoneLink
+                  telefono={client.telefono}
+                  className="inline-flex items-center gap-1 font-semibold text-primary underline underline-offset-2"
+                />
+              ) : (
+                "Sin teléfono"
+              )}
+            </dd>
           </div>
           <div>
             <dt className="text-xs text-muted-foreground">Fecha de nacimiento</dt>
