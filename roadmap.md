@@ -68,9 +68,10 @@
 - [ ] Confirmar apertura de la cámara en el Samsung A07 físico: pendiente del usuario.
 
 # Control de permisos del administrador de ruta
-- [ ] Crear un menú exclusivo para activar o quitar cuatro funciones a cada cobrador.
-- [ ] Aplicar los permisos a la navegación, los botones y las operaciones de guardado y anulación.
-- [ ] Probar los cambios de permiso con trabajadores propios y rechazar trabajadores ajenos.
+- [x] Crear un menú exclusivo para activar o quitar cuatro funciones a cada cobrador.
+- [x] Aplicar los permisos a la navegación, los botones y las operaciones de guardado y anulación.
+- [x] Probar el interruptor, los accesos retirados y el acceso exclusivo con datos simulados.
+- [ ] Comprobar el cambio con trabajadores reales: pendiente de sesión autorizada; se rechazó la cuenta temporal.
 
 # Teléfono que abre la aplicación de llamadas
 - [x] Abrir el marcador con el número ya escrito al tocar el teléfono del cliente.

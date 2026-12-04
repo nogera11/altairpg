@@ -30,7 +30,7 @@ export const Route = createFileRoute("/_authenticated/permisos")({
   component: PermissionsPage,
 });
 
-function PermissionsPage() {
+export function PermissionsPage() {
   const { user } = Route.useRouteContext();
   const queryClient = useQueryClient();
   const queryKey = ["managed-worker-permissions", user.id];

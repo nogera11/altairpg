@@ -22,9 +22,14 @@ describe("worker permissions", () => {
     expect(permissionForPath("/historial")).toBe("ver_reportes");
   });
 
-  it("denies a collector a screen whose function was revoked", () => {
-    const permissions = resolveWorkerPermissions({ crear_prestamos: false });
-    expect(canAccessAuthenticatedPath("/nuevo-prestamo", "cobrador", permissions)).toBe(false);
+  it.each([
+    ["crear_prestamos", "/nuevo-prestamo"],
+    ["anular_registros", "/anulaciones"],
+    ["ver_reportes", "/resumen"],
+    ["ver_reportes", "/historial"],
+  ] as const)("denies the %s screen when that function was revoked", (key, pathname) => {
+    const permissions = resolveWorkerPermissions({ [key]: false });
+    expect(canAccessAuthenticatedPath(pathname, "cobrador", permissions)).toBe(false);
     expect(canAccessAuthenticatedPath("/ruta", "cobrador", permissions)).toBe(true);
   });
 
