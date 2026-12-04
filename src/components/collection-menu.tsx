@@ -90,7 +90,7 @@ export function CollectionMenu<T extends CollectionClient>({ items, loading, err
 
   return (
     <Sheet open={open} onOpenChange={(value) => { setOpen(value); if (value) { setBatches(1); setSearch(""); } }}>
-      <SheetContent side="right" className="flex w-[min(100vw,24rem)] flex-col gap-0 p-0 sm:max-w-sm">
+      <SheetContent side="right" overlayClassName="z-[60]" className="z-[60] flex w-[min(100vw,24rem)] flex-col gap-0 p-0 sm:max-w-sm">
         <SheetHeader className="shrink-0 border-b border-border px-4 py-5 text-left">
           <SheetTitle className="pr-8">Clientes a cobrar</SheetTitle>
           <SheetDescription>{clients.length} {clients.length === 1 ? "cliente pendiente" : "clientes pendientes"} hoy</SheetDescription>
