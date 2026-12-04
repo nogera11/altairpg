@@ -15,10 +15,11 @@ describe("anulaciones", () => {
   it("rechaza identificadores inválidos", () => {
     expect(cancellationInput.safeParse({ ...input, tipo: "abono", registroId: "" }).success).toBe(false);
   });
-  it("solo permite la opción a administradores", () => {
+  it("permite la opción a administradores y cobradores", () => {
     expect(canCancelRecords("admin")).toBe(true);
     expect(canCancelRecords("admin_ruta")).toBe(true);
-    expect(canCancelRecords("cobrador")).toBe(false);
+    expect(canCancelRecords("cobrador")).toBe(true);
+    expect(canCancelRecords("invitado")).toBe(false);
     expect(canCancelRecords(undefined)).toBe(false);
   });
 });

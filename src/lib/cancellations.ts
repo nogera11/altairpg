@@ -9,5 +9,5 @@ export const cancellationInput = z.object({
 export type CancellationInput = z.infer<typeof cancellationInput>;
 
 export function canCancelRecords(role: string | null | undefined) {
-  return role === "admin" || role === "admin_ruta";
+  return role === "admin" || role === "admin_ruta" || role === "cobrador";
 }

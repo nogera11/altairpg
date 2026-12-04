@@ -44,5 +44,10 @@
 
 # Anulaciones
 - [x] Añadir la opción al menú de Ajustes, sin modificar registros.
-- [ ] Habilitar anulaciones de abonos y préstamos con confirmación y acceso autorizado.
-- [ ] Verificar las anulaciones y su efecto en saldos y ruta.
+- [x] Habilitar anulaciones de abonos y préstamos con confirmación y acceso autorizado.
+- [x] Verificar las anulaciones, historial, resumen y ruta con una cuenta temporal.
+- [x] Incluir al cobrador con acceso únicamente a sus propios registros; comprobar rechazo de registros ajenos.
+
+# Estadísticas de Resumen
+- [x] Añadir estadísticas similares a la imagen de referencia en Resumen y Cuadre General.
+- [x] Comprobar cálculos y presentación con datos de prueba a 320, 390 y 1009 px; 114 pruebas aprobadas.

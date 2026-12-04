@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AlertTriangle, Clock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -13,6 +13,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { listTeamMembers } from "@/lib/admin.functions";
 import { summarizeCollections } from "@/lib/collection-summary";
+import { computeDailyStatistics } from "@/lib/daily-statistics";
+import { DailyStatistics } from "@/components/daily-statistics";
 
 type ResumenSearch = { vista?: "resumen" | "cuadre" };
 
@@ -47,6 +49,19 @@ function ResumenPage() {
   const runListTeam = useServerFn(listTeamMembers);
   const view = Route.useSearch().vista ?? "resumen";
   const [tab, setTab] = useState<"pagos" | "atrasados">("pagos");
+  const [day, setDay] = useState("");
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const refreshDay = () => {
+      const now = new Date();
+      setDay(getLocalDateKey(now));
+      clearTimeout(timer);
+      timer = setTimeout(refreshDay, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime() + 100);
+    };
+    refreshDay();
+    window.addEventListener("focus", refreshDay);
+    return () => { clearTimeout(timer); window.removeEventListener("focus", refreshDay); };
+  }, []);
   const { data: role } = useQuery({
     queryKey: ["user-role", user.id],
     queryFn: async () => {
@@ -62,7 +77,8 @@ function ResumenPage() {
   });
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["resumen-data", user.id],
+    queryKey: ["resumen-data", user.id, day],
+    enabled: Boolean(day),
     queryFn: async () => {
       const [pagosRes, prestamosRes] = await Promise.all([
         supabase
@@ -73,7 +89,7 @@ function ResumenPage() {
         supabase
           .from("prestamos")
           .select(
-            "id, monto, total, cuota_diaria, plazo_dias, fecha_inicio, clientes(nombre, telefono), pagos(monto, created_at, cobrador_id)",
+            "id, cliente_id, monto, total, cuota_diaria, plazo_dias, fecha_inicio, clientes(nombre, telefono, created_at), pagos(monto, created_at, cobrador_id)",
           ),
       ]);
 
@@ -86,7 +102,6 @@ function ResumenPage() {
       );
       const todayPayments = collectionPayments.filter((payment) => getLocalDateKey(new Date(payment.created_at)) === todayKey);
       const totalHoy = todayPayments.reduce((sum, payment) => sum + payment.monto, 0);
-      const conteoHoy = todayPayments.length;
 
       const pagos = (pagosRes.data ?? []).map((p) => {
         const monto = Number(p.monto);
@@ -133,12 +148,15 @@ function ResumenPage() {
         })),
       );
 
-      return { totalHoy, conteoHoy, pagos, atrasados, cuadre, collectionPayments };
+      const dailyStats = computeDailyStatistics((prestamosRes.data ?? []).map((row) => ({
+        id: row.id, cliente_id: row.cliente_id, total: Number(row.total), cuota_diaria: Number(row.cuota_diaria), fecha_inicio: row.fecha_inicio,
+        clientes: row.clientes,
+        pagos: (row.pagos ?? []).map((payment) => ({ monto: Number(payment.monto), created_at: payment.created_at })),
+      })));
+      return { totalHoy, pagos, atrasados, cuadre, collectionPayments, dailyStats };
     },
   });
 
-  const totalHoy = data?.totalHoy ?? 0;
-  const conteoHoy = data?.conteoHoy ?? 0;
   const pagos = data?.pagos ?? [];
   const atrasados = data?.atrasados ?? [];
   const cuadre = data?.cuadre;
@@ -156,6 +174,8 @@ function ResumenPage() {
       <h1 className="text-2xl font-bold tracking-tight text-foreground">
         {view === "cuadre" ? "Cuadre General" : "Resumen"}
       </h1>
+
+      {data && day && !isError && <DailyStatistics stats={data.dailyStats} day={day} />}
 
       {isLoading ? (
         <div className="space-y-2.5">
@@ -297,14 +317,6 @@ function ResumenPage() {
         </div>
       ) : (
         <>
-          <section className="rounded-2xl bg-success p-5 text-success-foreground shadow-xs">
-            <p className="text-sm font-semibold opacity-90">Total cobrado hoy</p>
-            <p className="mt-1 text-4xl font-bold tabular-nums">{formatCurrency(totalHoy)}</p>
-            <p className="mt-1 text-xs font-medium opacity-90">
-              {conteoHoy} {conteoHoy === 1 ? "abono registrado" : "abonos registrados"} hoy
-            </p>
-          </section>
-
           <div className="grid grid-cols-2 gap-2">
             <Button
               type="button"

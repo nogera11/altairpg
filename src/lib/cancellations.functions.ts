@@ -5,12 +5,17 @@ import { cancellationInput } from "@/lib/cancellations";
 export const listCancellationRecords = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { data: isAdmin, error: roleError } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
-    const { data: isManager, error: managerError } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin_ruta" });
-    if (roleError || managerError || !(isAdmin || isManager)) throw new Error("Solo los administradores pueden consultar anulaciones.");
+    const { data: roleRow, error: roleError } = await context.supabase.from("user_roles").select("role").eq("user_id", context.userId).maybeSingle();
+    if (roleError || !roleRow) throw new Error("No tienes permiso para consultar anulaciones.");
+    let loanQuery = context.supabase.from("prestamos").select("id, monto, created_at, clientes!inner(nombre), pagos(id, monto)").order("created_at", { ascending: false });
+    let paymentQuery = context.supabase.from("pagos").select("id, monto, created_at, prestamos!inner(clientes!inner(nombre))").order("created_at", { ascending: false });
+    if (roleRow.role === "cobrador") {
+      loanQuery = loanQuery.eq("created_by", context.userId);
+      paymentQuery = paymentQuery.eq("cobrador_id", context.userId);
+    }
     const [loans, payments, history] = await Promise.all([
-      context.supabase.from("prestamos").select("id, monto, created_at, clientes!inner(nombre), pagos(id, monto)").order("created_at", { ascending: false }),
-      context.supabase.from("pagos").select("id, monto, created_at, prestamos!inner(clientes!inner(nombre))").order("created_at", { ascending: false }),
+      loanQuery,
+      paymentQuery,
       context.supabase.from("anulaciones").select("id, tipo, registro_id, cliente_nombre, monto, motivo, created_at, anulado_por").order("created_at", { ascending: false }),
     ]);
     if (loans.error || payments.error || history.error) throw new Error("No se pudieron cargar los registros.");
