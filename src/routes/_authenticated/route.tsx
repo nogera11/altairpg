@@ -74,19 +74,19 @@ function AuthenticatedLayout() {
   return (
     <div className="min-h-screen bg-background pb-24">
       <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-sm">
-        <div className="relative mx-auto flex h-28 max-w-lg items-center justify-end px-4">
+        <div className="relative mx-auto flex h-17 max-w-lg items-center justify-end px-4">
           <Button
             type="button"
             variant="ghost"
             size="icon"
             aria-label="Abrir ajustes"
             onClick={() => setMenuOpen(true)}
-            className="absolute left-0 top-1/2 h-24 w-24 -translate-y-1/2 rounded-2xl [&_svg]:size-18"
+            className="absolute left-0 top-1/2 h-[58px] w-[58px] -translate-y-1/2 rounded-2xl [&_svg]:size-[43px]"
           >
             <svg
               viewBox="0 0 24 24"
               aria-hidden="true"
-              className="h-18 w-18"
+              className="h-[43px] w-[43px]"
               fill="none"
               stroke="currentColor"
               strokeWidth={1.8}
