@@ -41,3 +41,7 @@
 - [x] Ocultar el menú de clientes a cobrar al deslizar hacia la derecha.
 - [x] Guardar el orden manual de los clientes al cerrar el menú.
 - [ ] Comprobarlo en pantalla con la sesión del usuario.
+
+# Anulaciones
+- [x] Añadir la opción al menú de Ajustes, sin modificar registros.
+- [ ] Activar la opción: pendiente de confirmar si anula abonos, préstamos o ambos.

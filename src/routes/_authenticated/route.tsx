@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BarChart3, ListChecks, LogOut, PlusCircle, Scale, Shield } from "lucide-react";
+import { Ban, BarChart3, ListChecks, LogOut, PlusCircle, Scale, Shield } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import {
@@ -177,6 +177,15 @@ function AuthenticatedLayout() {
                   <span>Cuadre General</span>
                 </Link>
               </SheetClose>
+              <Button
+                type="button"
+                variant="ghost"
+                disabled
+                className="min-h-12 justify-start gap-3 rounded-xl px-3 text-base font-medium text-muted-foreground [&_svg]:size-5"
+              >
+                <Ban aria-hidden="true" />
+                <span>Anulaciones</span>
+              </Button>
             </nav>
           </div>
           <SheetFooter className="border-t border-border p-3">
