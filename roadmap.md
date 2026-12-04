@@ -53,11 +53,11 @@
 - [x] Comprobar cálculos y presentación con datos de prueba a 320, 390 y 1009 px; 114 pruebas aprobadas.
 
 # Historial de crédito
-- [ ] Añadir registro de abonos en créditos activos y actualizar historial, ruta y resumen.
+- [x] Añadir registro de abonos en créditos activos y actualizar historial, ruta y resumen; 21 pruebas aprobadas.
 - [x] Añadir el botón "Historial de crédito" al menú lateral, arriba de Cuadre General.
 - [x] Crear la página con cada crédito, sus abonos, saldo y estado.
 - [x] Probar el estado del crédito y compilar.
-- [ ] Comprobar la pantalla con la sesión del usuario.
+- [ ] Comprobar el historial y registrar un abono en pantalla: sin sesión autorizada y cuenta temporal rechazada.
 
 # Cámara en Samsung A07
 - [x] Usar apertura nativa directa de cámara y filtro de imágenes compatible con Android.

@@ -116,7 +116,7 @@ function HistorialPage() {
       setSelectedCredit(null);
       amountInput.setAmount("");
       toast.success("Abono registrado correctamente");
-      await Promise.all(["historial-creditos", "ruta-loans", "resumen-data", "existing-client-details", "admin-stats", "anulaciones"].map((key) =>
+      await Promise.all(["historial-creditos", "ruta-loans", "resumen-data", "existing-client-details", "admin-worker-portfolio", "anulaciones"].map((key) =>
         queryClient.invalidateQueries({ queryKey: [key] }),
       ));
     },
