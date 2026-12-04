@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collectionMenuBatch, collectionMenuClients, isCollectionMenuSwipe } from "@/lib/collection-menu";
+import { collectionMenuBatch, collectionMenuClients, isCollectionMenuDismissSwipe, isCollectionMenuSwipe } from "@/lib/collection-menu";
 
 describe("Collection menu", () => {
   const clients = Array.from({ length: 25 }, (_, index) => ({ clienteId: `client-${index}` }));
@@ -36,5 +36,29 @@ describe("Right-edge collection menu swipe", () => {
 
   it("does not treat a long press as a swipe", () => {
     expect(isCollectionMenuSwipe({ ...swipe, duration: 1200 })).toBe(false);
+  });
+});
+
+describe("Right-swipe collection menu dismiss", () => {
+  const swipe = { startX: 120, startY: 400, endX: 260, endY: 412, duration: 220 };
+
+  it("closes when swiping towards the right", () => {
+    expect(isCollectionMenuDismissSwipe(swipe)).toBe(true);
+  });
+
+  it("does not close on a swipe towards the left", () => {
+    expect(isCollectionMenuDismissSwipe({ ...swipe, startX: 260, endX: 120 })).toBe(false);
+  });
+
+  it("does not close during vertical scrolling", () => {
+    expect(isCollectionMenuDismissSwipe({ ...swipe, endY: 690 })).toBe(false);
+  });
+
+  it("does not close on a short drag", () => {
+    expect(isCollectionMenuDismissSwipe({ ...swipe, endX: 160 })).toBe(false);
+  });
+
+  it("does not treat a long press as a dismiss swipe", () => {
+    expect(isCollectionMenuDismissSwipe({ ...swipe, duration: 1400 })).toBe(false);
   });
 });

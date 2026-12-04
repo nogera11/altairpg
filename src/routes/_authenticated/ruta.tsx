@@ -26,7 +26,7 @@ import {
 import { optimizeCollectionRoute } from "@/lib/route-optimizer.functions";
 import { listTeamMembers } from "@/lib/admin.functions";
 import { pendingRouteLoans, resolveRouteWorker } from "@/lib/route-scope";
-import { moveRouteItem, orderRouteItems } from "@/lib/route-order";
+import { moveRouteItem, orderRouteItems, readStoredRouteOrders, storeRouteOrder } from "@/lib/route-order";
 import { parseAmountText } from "@/lib/amounts";
 import { useAmountInput } from "@/hooks/use-amount-input";
 import { SortableClientList } from "@/components/sortable-client-list";
@@ -146,6 +146,11 @@ function RutaDelDiaPage() {
   const [selectedWorkerId, setSelectedWorkerId] = useState("");
   const [routeDay, setRouteDay] = useState("");
   const [routeOrders, setRouteOrders] = useState<Record<string, string[]>>({});
+
+  useEffect(() => {
+    if (!user.id) return;
+    setRouteOrders(readStoredRouteOrders(user.id));
+  }, [user.id]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
@@ -504,7 +509,9 @@ function RutaDelDiaPage() {
         </div>
       ) : (
         <SortableClientList items={filtered} onMove={(activeId, overId) => {
-          setRouteOrders((orders) => ({ ...orders, [orderKey]: moveRouteItem(orderedLoans, activeId, overId).map((item) => item.id) }));
+          const nextOrder = moveRouteItem(orderedLoans, activeId, overId).map((item) => item.id);
+          setRouteOrders((orders) => ({ ...orders, [orderKey]: nextOrder }));
+          storeRouteOrder(user.id, orderKey, nextOrder);
         }}>
           {(item) => (
             <>

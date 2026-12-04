@@ -37,3 +37,7 @@
 - [x] Evitar la pantalla en blanco cuando faltan listas de mensajes, préstamos o pagos.
 - [x] Ejecutar pruebas de regresión con respuestas incompletas: 11 pruebas aprobadas y compilación correcta.
 - [ ] Comprobar la selección en pantalla: no existe una cuenta para la sesión del solicitante; la cuenta temporal fue rechazada anteriormente.
+# Menú derecho: ocultar y guardar el orden
+- [x] Ocultar el menú de clientes a cobrar al deslizar hacia la derecha.
+- [x] Guardar el orden manual de los clientes al cerrar el menú.
+- [ ] Comprobarlo en pantalla con la sesión del usuario.

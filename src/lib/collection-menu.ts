@@ -13,6 +13,18 @@ export function isCollectionMenuSwipe({ startX, startY, endX, endY, width, durat
     && Math.abs(endY - startY) <= distance / 2 && duration >= 0 && duration <= 800;
 }
 
+export function isCollectionMenuDismissSwipe({ startX, startY, endX, endY, duration }: {
+  startX: number;
+  startY: number;
+  endX: number;
+  endY: number;
+  duration: number;
+}): boolean {
+  const distance = endX - startX;
+  return distance >= 60 && Math.abs(endY - startY) <= distance / 2
+    && duration >= 0 && duration <= 800;
+}
+
 export function collectionMenuClients<T extends { clienteId: string }>(items: readonly T[]): T[] {
   const seen = new Set<string>();
   return items.filter((item) => {
