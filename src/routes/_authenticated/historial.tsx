@@ -1,7 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
-import { ChevronDown, Search } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useState, type FormEvent } from "react";
+import { ChevronDown, Plus, Search } from "lucide-react";
+import { toast } from "sonner";
+import { useAmountInput } from "@/hooks/use-amount-input";
+import { validatePaymentAmount } from "@/lib/payment-input";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import {
   computeLoanProgress,
@@ -99,6 +104,31 @@ function HistorialPage() {
   const [filter, setFilter] = useState<StatusFilter>("todos");
   const [search, setSearch] = useState("");
   const [openIds, setOpenIds] = useState<string[]>([]);
+  const queryClient = useQueryClient();
+  const [selectedCredit, setSelectedCredit] = useState<CreditRow | null>(null);
+  const amountInput = useAmountInput();
+  const registerPayment = useMutation({
+    mutationFn: async ({ id, amount }: { id: string; amount: number }) => {
+      const { error } = await supabase.from("pagos").insert({ prestamo_id: id, monto: amount });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      setSelectedCredit(null);
+      amountInput.setAmount("");
+      toast.success("Abono registrado correctamente");
+      await Promise.all(["historial-creditos", "ruta-loans", "resumen-data", "existing-client-details", "admin-stats", "anulaciones"].map((key) =>
+        queryClient.invalidateQueries({ queryKey: [key] }),
+      ));
+    },
+    onError: () => toast.error("No se pudo registrar el abono"),
+  });
+  function confirmPayment(event: FormEvent) {
+    event.preventDefault();
+    if (!selectedCredit || registerPayment.isPending) return;
+    const result = validatePaymentAmount(amountInput.value, selectedCredit.saldo);
+    if (result.error) { toast.error(result.error); return; }
+    registerPayment.mutate({ id: selectedCredit.id, amount: result.amount });
+  }
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["historial-creditos", user.id],
@@ -308,6 +338,12 @@ function HistorialPage() {
                     : ""}
                 </p>
 
+                {credit.saldo > 0 && (
+                  <Button type="button" className="mt-3 h-12 w-full gap-2 rounded-xl font-semibold"
+                    onClick={() => { setSelectedCredit(credit); amountInput.setAmount(String(Math.min(credit.cuotaDiaria, credit.saldo))); }}>
+                    <Plus className="h-5 w-5" /> Registrar abono
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="outline"
@@ -357,6 +393,31 @@ function HistorialPage() {
           })}
         </div>
       )}
+      <Dialog open={Boolean(selectedCredit)} onOpenChange={(open) => { if (!open && !registerPayment.isPending) setSelectedCredit(null); }}>
+        <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Registrar abono</DialogTitle>
+            <DialogDescription>{selectedCredit?.clienteNombre} · Saldo restante: {formatCurrency(selectedCredit?.saldo ?? 0)}</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={confirmPayment} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="historial-abono">Monto del abono</Label>
+              <Input id="historial-abono" type="text" inputMode="decimal" autoComplete="off" required
+                ref={amountInput.inputRef} value={amountInput.display} onChange={amountInput.onChange}
+                disabled={registerPayment.isPending} className="h-14 text-2xl font-bold tabular-nums" />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <Button type="button" variant="outline" disabled={registerPayment.isPending}
+                onClick={() => amountInput.setAmount(String(Math.min(selectedCredit?.cuotaDiaria ?? 0, selectedCredit?.saldo ?? 0)))}>Cuota diaria</Button>
+              <Button type="button" variant="outline" disabled={registerPayment.isPending}
+                onClick={() => amountInput.setAmount(String(selectedCredit?.saldo ?? 0))}>Liquidar saldo</Button>
+            </div>
+            <Button type="submit" disabled={registerPayment.isPending} className="h-14 w-full font-bold">
+              {registerPayment.isPending ? "Guardando abono..." : "Confirmar abono"}
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
