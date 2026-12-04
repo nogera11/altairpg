@@ -14,7 +14,12 @@ import { Button } from "@/components/ui/button";
 import { listTeamMembers } from "@/lib/admin.functions";
 import { summarizeCollections } from "@/lib/collection-summary";
 
+type ResumenSearch = { vista?: "resumen" | "cuadre" };
+
 export const Route = createFileRoute("/_authenticated/resumen")({
+  validateSearch: (search: Record<string, unknown>): ResumenSearch => ({
+    vista: search["vista"] === "cuadre" ? "cuadre" : "resumen",
+  }),
   head: () => ({
     meta: [
       { title: "Resumen — ALTAiR" },
@@ -40,7 +45,7 @@ function formatDateTime(iso: string): string {
 function ResumenPage() {
   const { user } = Route.useRouteContext();
   const runListTeam = useServerFn(listTeamMembers);
-  const [view, setView] = useState<"resumen" | "cuadre">("resumen");
+  const view = Route.useSearch().vista ?? "resumen";
   const [tab, setTab] = useState<"pagos" | "atrasados">("pagos");
   const { data: role } = useQuery({
     queryKey: ["user-role", user.id],
@@ -148,26 +153,9 @@ function ResumenPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold tracking-tight text-foreground">Resumen</h1>
-
-      <div className="grid grid-cols-2 gap-2">
-        <Button
-          type="button"
-          variant={view === "resumen" ? "default" : "outline"}
-          onClick={() => setView("resumen")}
-          className="h-12 rounded-xl font-bold"
-        >
-          Resumen
-        </Button>
-        <Button
-          type="button"
-          variant={view === "cuadre" ? "default" : "outline"}
-          onClick={() => setView("cuadre")}
-          className="h-12 rounded-xl font-bold"
-        >
-          Cuadre General
-        </Button>
-      </div>
+      <h1 className="text-2xl font-bold tracking-tight text-foreground">
+        {view === "cuadre" ? "Cuadre General" : "Resumen"}
+      </h1>
 
       {isLoading ? (
         <div className="space-y-2.5">

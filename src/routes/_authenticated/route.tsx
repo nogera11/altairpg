@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BarChart3, ListChecks, LogOut, PlusCircle, Shield } from "lucide-react";
+import { BarChart3, ListChecks, LogOut, PlusCircle, Scale, Shield } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import {
@@ -30,6 +30,7 @@ function AuthenticatedLayout() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const searchStr = useRouterState({ select: (s) => s.location.searchStr });
   const [menuOpen, setMenuOpen] = useState(false);
 
   const { data: role } = useQuery({
@@ -59,6 +60,9 @@ function AuthenticatedLayout() {
       ? [{ to: "/admin" as const, label: "Admin", icon: Shield }]
       : []),
   ];
+
+  const isMenuItemActive = (to: string) =>
+    pathname === to && !(to === "/resumen" && searchStr.includes("vista=cuadre"));
 
   const roleLabel =
     role === "admin"
@@ -142,7 +146,7 @@ function AuthenticatedLayout() {
             </p>
             <nav className="flex flex-col gap-1" aria-label="Ajustes">
               {navItems.map(({ to, label, icon: Icon }) => {
-                const active = pathname === to;
+                const active = isMenuItemActive(to);
                 return (
                   <SheetClose asChild key={to}>
                     <Link
@@ -159,6 +163,20 @@ function AuthenticatedLayout() {
                   </SheetClose>
                 );
               })}
+              <SheetClose asChild>
+                <Link
+                  to="/resumen"
+                  search={{ vista: "cuadre" }}
+                  className={
+                    pathname === "/resumen" && searchStr.includes("vista=cuadre")
+                      ? "flex min-h-12 items-center gap-3 rounded-xl bg-primary px-3 font-bold text-primary-foreground"
+                      : "flex min-h-12 items-center gap-3 rounded-xl px-3 font-medium text-muted-foreground transition-colors hover:bg-muted"
+                  }
+                >
+                  <Scale className="h-5 w-5" />
+                  <span>Cuadre General</span>
+                </Link>
+              </SheetClose>
             </nav>
           </div>
           <SheetFooter className="border-t border-border p-3">
