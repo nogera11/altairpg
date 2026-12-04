@@ -120,6 +120,13 @@
       "when": 1796361620415,
       "tag": "0016_allow_worker_own_cancellations",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796408539530,
+      "tag": "0017_route_admin_worker_permissions",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { ChevronDown, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 import { useAmountInput } from "@/hooks/use-amount-input";
+import { useWorkerPermissions } from "@/hooks/use-worker-permissions";
 import { validatePaymentAmount } from "@/lib/payment-input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -103,6 +104,7 @@ function StatusBadge({ status }: { status: LoanStatus }) {
 
 function HistorialPage() {
   const { user } = Route.useRouteContext();
+  const { permissions } = useWorkerPermissions(user.id);
   const [filter, setFilter] = useState<StatusFilter>("todos");
   const [search, setSearch] = useState("");
   const [openIds, setOpenIds] = useState<string[]>([]);
@@ -126,6 +128,10 @@ function HistorialPage() {
   });
   function confirmPayment(event: FormEvent) {
     event.preventDefault();
+    if (!permissions.registrar_abonos) {
+      toast.error("Tu administrador de ruta retiró el permiso para registrar abonos.");
+      return;
+    }
     if (!selectedCredit || registerPayment.isPending) return;
     const result = validatePaymentAmount(amountInput.value, selectedCredit.saldo);
     if (result.error) { toast.error(result.error); return; }
@@ -341,13 +347,13 @@ function HistorialPage() {
                     : ""}
                 </p>
 
-                {credit.saldo > 0 && (
+                {credit.saldo > 0 && permissions.registrar_abonos && (
                   <Button type="button" className="mt-3 h-12 w-full gap-2 rounded-xl font-semibold"
                     onClick={() => { setSelectedCredit(credit); amountInput.setAmount(String(Math.min(credit.cuotaDiaria, credit.saldo))); }}>
                     <Plus className="h-5 w-5" /> Registrar abono
                   </Button>
                 )}
-                {canRenewCredit(credit.status, credit.clienteId) && (
+                {permissions.crear_prestamos && canRenewCredit(credit.status, credit.clienteId) && (
                   <Button asChild className="mt-3 h-12 w-full gap-2 rounded-xl font-semibold">
                     <Link to="/nuevo-prestamo" search={{ cliente: credit.clienteId }}>
                       <Plus className="h-5 w-5" /> Nuevo préstamo
@@ -403,7 +409,7 @@ function HistorialPage() {
           })}
         </div>
       )}
-      <Dialog open={Boolean(selectedCredit)} onOpenChange={(open) => { if (!open && !registerPayment.isPending) setSelectedCredit(null); }}>
+      <Dialog open={permissions.registrar_abonos && Boolean(selectedCredit)} onOpenChange={(open) => { if (!open && !registerPayment.isPending) setSelectedCredit(null); }}>
         <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Registrar abono</DialogTitle>

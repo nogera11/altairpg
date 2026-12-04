@@ -17,6 +17,7 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedAnulacionesRouteImport } from './routes/_authenticated/anulaciones'
 import { Route as AuthenticatedHistorialRouteImport } from './routes/_authenticated/historial'
 import { Route as AuthenticatedNuevoPrestamoRouteImport } from './routes/_authenticated/nuevo-prestamo'
+import { Route as AuthenticatedPermisosRouteImport } from './routes/_authenticated/permisos'
 import { Route as AuthenticatedResumenRouteImport } from './routes/_authenticated/resumen'
 import { Route as AuthenticatedRutaRouteImport } from './routes/_authenticated/ruta'
 
@@ -61,6 +62,11 @@ const AuthenticatedNuevoPrestamoRoute =
     path: '/nuevo-prestamo',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedPermisosRoute = AuthenticatedPermisosRouteImport.update({
+  id: '/permisos',
+  path: '/permisos',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedResumenRoute = AuthenticatedResumenRouteImport.update({
   id: '/resumen',
   path: '/resumen',
@@ -80,6 +86,7 @@ export interface FileRoutesByFullPath {
   '/anulaciones': typeof AuthenticatedAnulacionesRoute
   '/historial': typeof AuthenticatedHistorialRoute
   '/nuevo-prestamo': typeof AuthenticatedNuevoPrestamoRoute
+  '/permisos': typeof AuthenticatedPermisosRoute
   '/resumen': typeof AuthenticatedResumenRoute
   '/ruta': typeof AuthenticatedRutaRoute
 }
@@ -91,6 +98,7 @@ export interface FileRoutesByTo {
   '/anulaciones': typeof AuthenticatedAnulacionesRoute
   '/historial': typeof AuthenticatedHistorialRoute
   '/nuevo-prestamo': typeof AuthenticatedNuevoPrestamoRoute
+  '/permisos': typeof AuthenticatedPermisosRoute
   '/resumen': typeof AuthenticatedResumenRoute
   '/ruta': typeof AuthenticatedRutaRoute
 }
@@ -104,6 +112,7 @@ export interface FileRoutesById {
   '/_authenticated/anulaciones': typeof AuthenticatedAnulacionesRoute
   '/_authenticated/historial': typeof AuthenticatedHistorialRoute
   '/_authenticated/nuevo-prestamo': typeof AuthenticatedNuevoPrestamoRoute
+  '/_authenticated/permisos': typeof AuthenticatedPermisosRoute
   '/_authenticated/resumen': typeof AuthenticatedResumenRoute
   '/_authenticated/ruta': typeof AuthenticatedRutaRoute
 }
@@ -117,6 +126,7 @@ export interface FileRouteTypes {
     | '/anulaciones'
     | '/historial'
     | '/nuevo-prestamo'
+    | '/permisos'
     | '/resumen'
     | '/ruta'
   fileRoutesByTo: FileRoutesByTo
@@ -128,6 +138,7 @@ export interface FileRouteTypes {
     | '/anulaciones'
     | '/historial'
     | '/nuevo-prestamo'
+    | '/permisos'
     | '/resumen'
     | '/ruta'
   id:
@@ -140,6 +151,7 @@ export interface FileRouteTypes {
     | '/_authenticated/anulaciones'
     | '/_authenticated/historial'
     | '/_authenticated/nuevo-prestamo'
+    | '/_authenticated/permisos'
     | '/_authenticated/resumen'
     | '/_authenticated/ruta'
   fileRoutesById: FileRoutesById
@@ -209,6 +221,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedNuevoPrestamoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/permisos': {
+      id: '/_authenticated/permisos'
+      path: '/permisos'
+      fullPath: '/permisos'
+      preLoaderRoute: typeof AuthenticatedPermisosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/resumen': {
       id: '/_authenticated/resumen'
       path: '/resumen'
@@ -231,6 +250,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAnulacionesRoute: typeof AuthenticatedAnulacionesRoute
   AuthenticatedHistorialRoute: typeof AuthenticatedHistorialRoute
   AuthenticatedNuevoPrestamoRoute: typeof AuthenticatedNuevoPrestamoRoute
+  AuthenticatedPermisosRoute: typeof AuthenticatedPermisosRoute
   AuthenticatedResumenRoute: typeof AuthenticatedResumenRoute
   AuthenticatedRutaRoute: typeof AuthenticatedRutaRoute
 }
@@ -240,6 +260,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAnulacionesRoute: AuthenticatedAnulacionesRoute,
   AuthenticatedHistorialRoute: AuthenticatedHistorialRoute,
   AuthenticatedNuevoPrestamoRoute: AuthenticatedNuevoPrestamoRoute,
+  AuthenticatedPermisosRoute: AuthenticatedPermisosRoute,
   AuthenticatedResumenRoute: AuthenticatedResumenRoute,
   AuthenticatedRutaRoute: AuthenticatedRutaRoute,
 }

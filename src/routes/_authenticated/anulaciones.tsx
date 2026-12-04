@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { Ban, Search } from "lucide-react";
@@ -19,7 +19,6 @@ const recordsOptions = (viewerId: string) => queryOptions({
 });
 
 export const Route = createFileRoute("/_authenticated/anulaciones")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(recordsOptions(context.user.id)),
   head: () => ({ meta: [
     { title: "Anulaciones — ALTAiR" },
     { name: "description", content: "Anulación de abonos y préstamos e historial de movimientos anulados." },
@@ -37,7 +36,7 @@ const dateLabel = (date: string) => new Intl.DateTimeFormat("es-MX", { dateStyle
 function CancellationsPage() {
   const { user } = Route.useRouteContext();
   const queryClient = useQueryClient();
-  const { data } = useSuspenseQuery(recordsOptions(user.id));
+  const { data, isLoading, isError, refetch } = useQuery(recordsOptions(user.id));
   const runCancel = useServerFn(cancelRecord);
   const [tab, setTab] = useState<"abonos" | "prestamos" | "historial">("abonos");
   const [search, setSearch] = useState("");
@@ -54,6 +53,13 @@ function CancellationsPage() {
     onError: (error) => toast.error(error.message),
   });
   const matches = (name: string) => name.toLocaleLowerCase("es").includes(search.trim().toLocaleLowerCase("es"));
+  if (isLoading) return <div className="h-64 animate-pulse rounded-2xl border border-border bg-card" />;
+  if (isError || !data) return (
+    <div className="rounded-2xl border border-border bg-card p-6 text-center">
+      <p className="text-sm text-muted-foreground">No se pudieron cargar las anulaciones o no tienes acceso.</p>
+      <Button variant="outline" className="mt-3" onClick={() => void refetch()}>Reintentar</Button>
+    </div>
+  );
   const records = tab === "historial" ? [] : data[tab].filter((item) => matches(item.cliente));
   const history = data.historial.filter((item) => matches(item.cliente_nombre));
 

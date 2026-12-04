@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ban, BarChart3, History, ListChecks, LogOut, PlusCircle, Scale, Shield } from "lucide-react";
+import { Ban, BarChart3, History, KeyRound, ListChecks, LogOut, PlusCircle, Scale, Shield } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { canCancelRecords } from "@/lib/cancellations";
+import { useWorkerPermissions } from "@/hooks/use-worker-permissions";
+import { canAccessAuthenticatedPath } from "@/lib/worker-permissions";
 import {
   Sheet,
   SheetClose,
@@ -34,7 +36,7 @@ function AuthenticatedLayout() {
   const searchStr = useRouterState({ select: (s) => s.location.searchStr });
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const { data: role } = useQuery({
+  const { data: role, isLoading: loadingRole } = useQuery({
     queryKey: ["user-role", user.id],
     queryFn: async () => {
       const { data } = await supabase
@@ -46,6 +48,14 @@ function AuthenticatedLayout() {
     },
   });
 
+  const { permissions, isLoading: loadingPermissions } = useWorkerPermissions(user.id);
+
+  useEffect(() => {
+    if (role === "cobrador") {
+      void queryClient.invalidateQueries({ queryKey: ["worker-permissions", user.id] });
+    }
+  }, [pathname, queryClient, role, user.id]);
+
   async function handleSignOut() {
     await queryClient.cancelQueries();
     queryClient.clear();
@@ -55,8 +65,12 @@ function AuthenticatedLayout() {
 
   const navItems = [
     { to: "/ruta" as const, label: "Ruta", icon: ListChecks },
-    { to: "/nuevo-prestamo" as const, label: "Nuevo", icon: PlusCircle },
-    { to: "/resumen" as const, label: "Resumen", icon: BarChart3 },
+    ...(role !== "cobrador" || permissions.crear_prestamos
+      ? [{ to: "/nuevo-prestamo" as const, label: "Nuevo", icon: PlusCircle }]
+      : []),
+    ...(role !== "cobrador" || permissions.ver_reportes
+      ? [{ to: "/resumen" as const, label: "Resumen", icon: BarChart3 }]
+      : []),
     ...(role === "admin" || role === "admin_ruta"
       ? [{ to: "/admin" as const, label: "Admin", icon: Shield }]
       : []),
@@ -146,7 +160,7 @@ function AuthenticatedLayout() {
               Ajustes
             </p>
             <nav className="flex flex-col gap-1" aria-label="Ajustes">
-              <SheetClose asChild>
+              {(role !== "cobrador" || permissions.ver_reportes) && <SheetClose asChild>
                 <Link
                   to="/historial"
                   className={
@@ -158,8 +172,8 @@ function AuthenticatedLayout() {
                   <History className="h-5 w-5" aria-hidden="true" />
                   <span>Historial de crédito</span>
                 </Link>
-              </SheetClose>
-              <SheetClose asChild>
+              </SheetClose>}
+              {(role !== "cobrador" || permissions.ver_reportes) && <SheetClose asChild>
                 <Link
                   to="/resumen"
                   search={{ vista: "cuadre" }}
@@ -172,14 +186,24 @@ function AuthenticatedLayout() {
                   <Scale className="h-5 w-5" />
                   <span>Cuadre General</span>
                 </Link>
-              </SheetClose>
-              {canCancelRecords(role) && (
+              </SheetClose>}
+              {canCancelRecords(role) && (role !== "cobrador" || permissions.anular_registros) && (
                 <SheetClose asChild>
                   <Link to="/anulaciones" className={pathname === "/anulaciones"
                     ? "flex min-h-12 items-center gap-3 rounded-xl bg-primary px-3 font-bold text-primary-foreground"
                     : "flex min-h-12 items-center gap-3 rounded-xl px-3 font-medium text-muted-foreground transition-colors hover:bg-muted"}>
                     <Ban className="h-5 w-5" aria-hidden="true" />
                     <span>Anulaciones</span>
+                  </Link>
+                </SheetClose>
+              )}
+              {role === "admin_ruta" && (
+                <SheetClose asChild>
+                  <Link to="/permisos" className={pathname === "/permisos"
+                    ? "flex min-h-12 items-center gap-3 rounded-xl bg-primary px-3 font-bold text-primary-foreground"
+                    : "flex min-h-12 items-center gap-3 rounded-xl px-3 font-medium text-muted-foreground transition-colors hover:bg-muted"}>
+                    <KeyRound className="h-5 w-5" aria-hidden="true" />
+                    <span>Control de permisos</span>
                   </Link>
                 </SheetClose>
               )}
@@ -202,7 +226,19 @@ function AuthenticatedLayout() {
       </Sheet>
 
       <main className="mx-auto max-w-lg px-4 pt-4">
-        <Outlet />
+        {loadingRole || loadingPermissions ? (
+          <div className="h-52 animate-pulse rounded-2xl border border-border bg-card" />
+        ) : canAccessAuthenticatedPath(pathname, role, permissions) ? (
+          <Outlet />
+        ) : (
+          <section className="rounded-2xl border border-border bg-card p-6 text-center">
+            <Shield className="mx-auto h-10 w-10 text-muted-foreground" aria-hidden="true" />
+            <h1 className="mt-3 text-xl font-bold text-foreground">Función no autorizada</h1>
+            <p className="mt-2 text-sm text-muted-foreground">{pathname === "/permisos"
+              ? "Solo el administrador de ruta puede controlar los permisos de sus cobradores."
+              : "Tu administrador de ruta retiró este acceso. Si lo necesitas, solicita que vuelva a activarlo."}</p>
+          </section>
+        )}
       </main>
 
       <nav
@@ -210,11 +246,8 @@ function AuthenticatedLayout() {
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/98 pb-[env(safe-area-inset-bottom)] shadow-lg"
       >
         <div
-          className={
-            navItems.length === 4
-              ? "mx-auto grid max-w-lg grid-cols-4 gap-1 px-2 py-2"
-              : "mx-auto grid max-w-lg grid-cols-3 gap-1 px-2 py-2"
-          }
+          className="mx-auto grid max-w-lg gap-1 px-2 py-2"
+          style={{ gridTemplateColumns: `repeat(${navItems.length}, minmax(0, 1fr))` }}
         >
           {navItems.map(({ to, label, icon: Icon }) => {
             const active = isMenuItemActive(to);

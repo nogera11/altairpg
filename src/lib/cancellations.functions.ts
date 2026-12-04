@@ -10,6 +10,8 @@ export const listCancellationRecords = createServerFn({ method: "GET" })
     let loanQuery = context.supabase.from("prestamos").select("id, monto, created_at, clientes!inner(nombre), pagos(id, monto)").order("created_at", { ascending: false });
     let paymentQuery = context.supabase.from("pagos").select("id, monto, created_at, prestamos!inner(clientes!inner(nombre))").order("created_at", { ascending: false });
     if (roleRow.role === "cobrador") {
+      const { data: allowed, error: permissionError } = await context.supabase.rpc("has_worker_permission", { _user_id: context.userId, _permission: "anular_registros" });
+      if (permissionError || !allowed) throw new Error("Tu administrador de ruta retiró el permiso para consultar anulaciones.");
       loanQuery = loanQuery.eq("created_by", context.userId);
       paymentQuery = paymentQuery.eq("cobrador_id", context.userId);
     }

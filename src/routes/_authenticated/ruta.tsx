@@ -28,6 +28,7 @@ import { pendingRouteLoans, resolveRouteWorker } from "@/lib/route-scope";
 import { moveRouteItem, orderRouteItems, readStoredRouteOrders, storeRouteOrder } from "@/lib/route-order";
 import { parseAmountText } from "@/lib/amounts";
 import { useAmountInput } from "@/hooks/use-amount-input";
+import { useWorkerPermissions } from "@/hooks/use-worker-permissions";
 import { SortableClientList } from "@/components/sortable-client-list";
 import { CollectionMenu } from "@/components/collection-menu";
 import { PhoneLink } from "@/components/phone-link";
@@ -133,6 +134,7 @@ function buildGoogleMapsRouteUrl(
 
 function RutaDelDiaPage() {
   const { user } = Route.useRouteContext();
+  const { permissions } = useWorkerPermissions(user.id);
   const queryClient = useQueryClient();
   const runGenerarMensaje = useServerFn(generarMensajeCobro);
   const runOptimizeRoute = useServerFn(optimizeCollectionRoute);
@@ -354,6 +356,10 @@ function RutaDelDiaPage() {
   });
 
   function openAbonoModal(item: RutaLoanItem) {
+    if (!permissions.registrar_abonos) {
+      toast.error("Tu administrador de ruta retiró el permiso para registrar abonos.");
+      return;
+    }
     setSelectedLoan(item);
     const suggested = Math.min(item.cuotaDiaria, item.saldoRestante);
     abonoInput.setAmount(String(suggested));
@@ -386,6 +392,10 @@ function RutaDelDiaPage() {
 
   function handleConfirmAbono(e: FormEvent) {
     e.preventDefault();
+    if (!permissions.registrar_abonos) {
+      toast.error("Tu administrador de ruta retiró el permiso para registrar abonos.");
+      return;
+    }
     if (!selectedLoan) return;
     const monto = parseAmountText(abonoInput.value);
     if (Number.isNaN(monto) || monto < 0) {
@@ -427,12 +437,14 @@ function RutaDelDiaPage() {
             <RouteIcon className="mr-1.5 h-4 w-4 text-primary" />
             {createOptimalRoute.isPending ? "Calculando..." : "Crear Trayecto"}
           </Button>
-          <Button asChild size="sm" className="h-10 rounded-xl font-semibold">
-            <Link to="/nuevo-prestamo">
-              <Plus className="mr-1 h-4 w-4" />
-              Préstamo
-            </Link>
-          </Button>
+          {permissions.crear_prestamos && (
+            <Button asChild size="sm" className="h-10 rounded-xl font-semibold">
+              <Link to="/nuevo-prestamo">
+                <Plus className="mr-1 h-4 w-4" />
+                Préstamo
+              </Link>
+            </Button>
+          )}
           <CollectionMenu
             key={`${user.id}:${orderKey}:${routeDay}`}
             items={orderedLoans}
@@ -501,7 +513,7 @@ function RutaDelDiaPage() {
               ? "Los clientes con saldo pendiente volverán a aparecer al día siguiente."
               : "Intenta con otro nombre en el buscador."}
           </p>
-          {loans.length === 0 && !canSelectRoute && (
+          {loans.length === 0 && !canSelectRoute && permissions.crear_prestamos && (
             <Button asChild className="h-13 w-full rounded-xl text-base font-bold">
               <Link to="/nuevo-prestamo">Crear préstamo</Link>
             </Button>
@@ -578,14 +590,16 @@ function RutaDelDiaPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-[1fr_auto] gap-2">
-                <Button
-                  type="button"
-                  onClick={() => openAbonoModal(item)}
-                  className="h-14 w-full rounded-xl bg-success text-base font-bold text-success-foreground hover:bg-success/90"
-                >
-                  Registrar Abono
-                </Button>
+              <div className={permissions.registrar_abonos ? "grid grid-cols-[1fr_auto] gap-2" : "grid grid-cols-1"}>
+                {permissions.registrar_abonos && (
+                  <Button
+                    type="button"
+                    onClick={() => openAbonoModal(item)}
+                    className="h-14 w-full rounded-xl bg-success text-base font-bold text-success-foreground hover:bg-success/90"
+                  >
+                    Registrar Abono
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="outline"
@@ -601,7 +615,7 @@ function RutaDelDiaPage() {
         </SortableClientList>
       )}
 
-      <Dialog open={Boolean(selectedLoan)} onOpenChange={(open) => !open && setSelectedLoan(null)}>
+      <Dialog open={permissions.registrar_abonos && Boolean(selectedLoan)} onOpenChange={(open) => !open && setSelectedLoan(null)}>
         <DialogContent className="max-w-[calc(100vw-2rem)] rounded-2xl sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold">Registrar Abono</DialogTitle>

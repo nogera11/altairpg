@@ -67,6 +67,11 @@
 - [ ] Comprobar formulario completo con sesión: cuenta temporal rechazada.
 - [ ] Confirmar apertura de la cámara en el Samsung A07 físico: pendiente del usuario.
 
+# Control de permisos del administrador de ruta
+- [ ] Crear un menú exclusivo para activar o quitar cuatro funciones a cada cobrador.
+- [ ] Aplicar los permisos a la navegación, los botones y las operaciones de guardado y anulación.
+- [ ] Probar los cambios de permiso con trabajadores propios y rechazar trabajadores ajenos.
+
 # Teléfono que abre la aplicación de llamadas
 - [x] Abrir el marcador con el número ya escrito al tocar el teléfono del cliente.
 - [x] Aplicar el mismo enlace en la ruta del día, el panel de administración y la ficha del cliente existente.
