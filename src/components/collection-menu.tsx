@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronRight, Search, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { collectionMenuBatch, collectionMenuClients } from "@/lib/collection-menu";
+import { collectionMenuBatch, collectionMenuClients, isCollectionMenuSwipe } from "@/lib/collection-menu";
 
 interface CollectionClient {
   clienteId: string;
@@ -21,6 +21,38 @@ export function CollectionMenu<T extends CollectionClient>({ items, loading, err
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [batches, setBatches] = useState(1);
+  useEffect(() => {
+    let start: { x: number; y: number; at: number; id: number } | null = null;
+    const cancel = () => { start = null; };
+    const onStart = (event: TouchEvent) => {
+      start = null;
+      if (event.touches.length !== 1 || document.querySelector('[role="dialog"][data-state="open"]')) return;
+      if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+      const touch = event.touches.item(0);
+      if (!touch || touch.clientX < document.documentElement.clientWidth - 48) return;
+      start = { x: touch.clientX, y: touch.clientY, at: performance.now(), id: touch.identifier };
+    };
+    const onEnd = (event: TouchEvent) => {
+      const origin = start;
+      start = null;
+      const touch = event.changedTouches.item(0);
+      if (!origin || !touch || touch.identifier !== origin.id || event.touches.length > 0) return;
+      if (isCollectionMenuSwipe({ startX: origin.x, startY: origin.y, endX: touch.clientX, endY: touch.clientY,
+        width: document.documentElement.clientWidth, duration: performance.now() - origin.at })) {
+        setBatches(1);
+        setSearch("");
+        setOpen(true);
+      }
+    };
+    document.addEventListener("touchstart", onStart, { passive: true });
+    document.addEventListener("touchend", onEnd, { passive: true });
+    document.addEventListener("touchcancel", cancel, { passive: true });
+    return () => {
+      document.removeEventListener("touchstart", onStart);
+      document.removeEventListener("touchend", onEnd);
+      document.removeEventListener("touchcancel", cancel);
+    };
+  }, []);
   const clients = collectionMenuClients(items);
   const filtered = clients.filter((client) => client.clienteNombre.toLocaleLowerCase("es").includes(search.trim().toLocaleLowerCase("es")));
   const visible = collectionMenuBatch(filtered, batches);

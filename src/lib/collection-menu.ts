@@ -1,5 +1,18 @@
 export const COLLECTION_MENU_BATCH_SIZE = 10;
 
+export function isCollectionMenuSwipe({ startX, startY, endX, endY, width, duration }: {
+  startX: number;
+  startY: number;
+  endX: number;
+  endY: number;
+  width: number;
+  duration: number;
+}): boolean {
+  const distance = startX - endX;
+  return startX >= width - 48 && startX <= width && distance >= 60
+    && Math.abs(endY - startY) <= distance / 2 && duration >= 0 && duration <= 800;
+}
+
 export function collectionMenuClients<T extends { clienteId: string }>(items: readonly T[]): T[] {
   const seen = new Set<string>();
   return items.filter((item) => {
