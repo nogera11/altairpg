@@ -457,7 +457,7 @@ function AdminPage() {
           <form onSubmit={handleCreateWorker} className="space-y-3 rounded-2xl border border-border bg-card p-4">
             <div className="flex items-center gap-2">
               <UserPlus className="h-5 w-5 text-primary" />
-              <h2 className="text-base font-bold text-foreground">Crear trabajador</h2>
+              <h2 className="text-base font-bold text-foreground">Crear ruta</h2>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="new-worker-user" className="text-sm font-semibold">Usuario </Label>
