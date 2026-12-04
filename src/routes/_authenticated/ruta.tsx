@@ -26,6 +26,8 @@ import {
 import { optimizeCollectionRoute } from "@/lib/route-optimizer.functions";
 import { listTeamMembers } from "@/lib/admin.functions";
 import { pendingRouteLoans, resolveRouteWorker } from "@/lib/route-scope";
+import { moveRouteItem, orderRouteItems } from "@/lib/route-order";
+import { SortableClientList } from "@/components/sortable-client-list";
 import { computeLoanProgress, formatCurrency, getLocalDateKey } from "@/lib/loans";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -140,6 +142,7 @@ function RutaDelDiaPage() {
   const [routeState, setRouteState] = useState<OptimizedRouteState | null>(null);
   const [selectedWorkerId, setSelectedWorkerId] = useState("");
   const [routeDay, setRouteDay] = useState("");
+  const [routeOrders, setRouteOrders] = useState<Record<string, string[]>>({});
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
@@ -389,7 +392,9 @@ function RutaDelDiaPage() {
   }
 
   const term = search.trim().toLowerCase();
-  const filtered = loans.filter((l) => l.clienteNombre.toLowerCase().includes(term));
+  const orderKey = workerId ?? "";
+  const orderedLoans = orderRouteItems(loans, routeOrders[orderKey] ?? []);
+  const filtered = orderedLoans.filter((l) => l.clienteNombre.toLowerCase().includes(term));
   const pendingTodayCount = loans.length;
   const isLoading = loadingRole || (canSelectRoute && loadingTeam) || loadingLoans;
 
@@ -487,9 +492,11 @@ function RutaDelDiaPage() {
           )}
         </div>
       ) : (
-        <div className="space-y-3">
-          {filtered.map((item) => (
-            <article key={item.id} className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-xs">
+        <SortableClientList items={filtered} onMove={(activeId, overId) => {
+          setRouteOrders((orders) => ({ ...orders, [orderKey]: moveRouteItem(orderedLoans, activeId, overId).map((item) => item.id) }));
+        }}>
+          {(item) => (
+            <>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <h2 className="truncate text-lg font-bold text-foreground">{item.clienteNombre}</h2>
@@ -574,9 +581,9 @@ function RutaDelDiaPage() {
                   Mensaje IA
                 </Button>
               </div>
-            </article>
-          ))}
-        </div>
+            </>
+          )}
+        </SortableClientList>
       )}
 
       <Dialog open={Boolean(selectedLoan)} onOpenChange={(open) => !open && setSelectedLoan(null)}>

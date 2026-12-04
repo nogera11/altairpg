@@ -33,6 +33,7 @@ use the editor.
 - Open admin identification previews in an on-demand dialog using short-lived signed URLs; portfolio lists must not eagerly load private documents.
 - Scope daily-route reads by the selected client's owner from the server-authorized team and include viewer/owner IDs in query keys; database policies enforce access while counters and optimized trips share the same filtered data.
 - Filter daily-route loans by client-level recorded payments on the local calendar day, including zero visits, and refresh at midnight; this keeps the list, counters, and trips consistent after collection without altering portfolio balances.
+- Use dnd-kit delayed mouse/touch sensors for client-card reordering, excluding embedded controls; keep manual order in route-scoped view state so search and payment refreshes do not reset it or change loan data.
 - Derive reconciliation comparisons from the same RLS-visible loan payments, grouped by payment collector and local calendar date; load worker names through the authorized team function and key queries by viewer to prevent mixed-session summaries.
 - Treat zero payments as persisted no-collection visits in the shared loan-progress calculation so route and portfolio states agree without inflating collections.
 - Pass every freshly selected identification file, from camera or gallery, directly to the authenticated scanner and validate extracted birth dates with the shared client validator; this avoids missed or stale photo scans and invalid form dates.
