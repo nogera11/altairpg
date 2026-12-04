@@ -60,8 +60,8 @@ function AuthenticatedLayout() {
   return (
     <div className="min-h-screen bg-background pb-24">
       <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-lg items-center justify-between px-4">
-          <div className="flex items-center gap-2.5">
+        <div className="relative mx-auto flex h-16 max-w-lg items-center justify-end px-4">
+          <div className="absolute left-1/2 flex -translate-x-1/2 items-center gap-2.5">
             <img src="/icon.svg" alt="ALTAiR" className="h-9 w-9 rounded-xl" />
             <div>
               <p className="font-[var(--font-display)] text-lg font-bold leading-none text-foreground">
