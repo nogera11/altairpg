@@ -51,3 +51,8 @@
 # Estadísticas de Resumen
 - [x] Añadir estadísticas similares a la imagen de referencia en Resumen y Cuadre General.
 - [x] Comprobar cálculos y presentación con datos de prueba a 320, 390 y 1009 px; 114 pruebas aprobadas.
+
+# Cámara en Samsung A07
+- [x] Usar apertura nativa directa de cámara y filtro de imágenes compatible con Android.
+- [ ] Comprobar selección y análisis de la fotografía en navegador.
+- [ ] Confirmar apertura de la cámara en el Samsung A07 físico: pendiente del usuario.

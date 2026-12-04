@@ -37,6 +37,7 @@ use the editor.
 - Derive reconciliation comparisons from the same RLS-visible loan payments, grouped by payment collector and local calendar date; load worker names through the authorized team function and key queries by viewer to prevent mixed-session summaries.
 - Treat zero payments as persisted no-collection visits in the shared loan-progress calculation so route and portfolio states agree without inflating collections.
 - Pass every freshly selected identification file, from camera or gallery, directly to the authenticated scanner and validate extracted birth dates with the shared client validator; this avoids missed or stale photo scans and invalid form dates.
+- Activate camera capture through a native file input over its styled label with image/* and environment capture, not a scripted click on display:none; Android camera providers need a directly activated, broadly image-compatible picker.
 - Guard the client record and default absent loan, message, and payment collections before rendering existing-client details; incomplete query results must not crash the loan form.
 - Validate worker usernames with the shared validator so every account mixes letters and digits; check it on the client before submit and again in the server function that creates or edits the account.
 - Resolve new-loan interest through the shared interest helper and enforce it with a database trigger using authenticated roles; disabling the field alone must never be the authorization boundary.
