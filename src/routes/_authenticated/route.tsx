@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Ban, BarChart3, ListChecks, LogOut, PlusCircle, Scale, Shield } from "lucide-react";
+import { Ban, BarChart3, History, ListChecks, LogOut, PlusCircle, Scale, Shield } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { canCancelRecords } from "@/lib/cancellations";
@@ -146,6 +146,19 @@ function AuthenticatedLayout() {
               Ajustes
             </p>
             <nav className="flex flex-col gap-1" aria-label="Ajustes">
+              <SheetClose asChild>
+                <Link
+                  to="/historial"
+                  className={
+                    pathname === "/historial"
+                      ? "flex min-h-12 items-center gap-3 rounded-xl bg-primary px-3 font-bold text-primary-foreground"
+                      : "flex min-h-12 items-center gap-3 rounded-xl px-3 font-medium text-muted-foreground transition-colors hover:bg-muted"
+                  }
+                >
+                  <History className="h-5 w-5" aria-hidden="true" />
+                  <span>Historial de crédito</span>
+                </Link>
+              </SheetClose>
               <SheetClose asChild>
                 <Link
                   to="/resumen"

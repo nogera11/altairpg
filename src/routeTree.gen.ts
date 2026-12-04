@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAnulacionesRouteImport } from './routes/_authenticated/anulaciones'
+import { Route as AuthenticatedHistorialRouteImport } from './routes/_authenticated/historial'
 import { Route as AuthenticatedNuevoPrestamoRouteImport } from './routes/_authenticated/nuevo-prestamo'
 import { Route as AuthenticatedResumenRouteImport } from './routes/_authenticated/resumen'
 import { Route as AuthenticatedRutaRouteImport } from './routes/_authenticated/ruta'
@@ -49,6 +50,11 @@ const AuthenticatedAnulacionesRoute =
     path: '/anulaciones',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedHistorialRoute = AuthenticatedHistorialRouteImport.update({
+  id: '/historial',
+  path: '/historial',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedNuevoPrestamoRoute =
   AuthenticatedNuevoPrestamoRouteImport.update({
     id: '/nuevo-prestamo',
@@ -72,6 +78,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/anulaciones': typeof AuthenticatedAnulacionesRoute
+  '/historial': typeof AuthenticatedHistorialRoute
   '/nuevo-prestamo': typeof AuthenticatedNuevoPrestamoRoute
   '/resumen': typeof AuthenticatedResumenRoute
   '/ruta': typeof AuthenticatedRutaRoute
@@ -82,6 +89,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/anulaciones': typeof AuthenticatedAnulacionesRoute
+  '/historial': typeof AuthenticatedHistorialRoute
   '/nuevo-prestamo': typeof AuthenticatedNuevoPrestamoRoute
   '/resumen': typeof AuthenticatedResumenRoute
   '/ruta': typeof AuthenticatedRutaRoute
@@ -94,6 +102,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/anulaciones': typeof AuthenticatedAnulacionesRoute
+  '/_authenticated/historial': typeof AuthenticatedHistorialRoute
   '/_authenticated/nuevo-prestamo': typeof AuthenticatedNuevoPrestamoRoute
   '/_authenticated/resumen': typeof AuthenticatedResumenRoute
   '/_authenticated/ruta': typeof AuthenticatedRutaRoute
@@ -106,6 +115,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/admin'
     | '/anulaciones'
+    | '/historial'
     | '/nuevo-prestamo'
     | '/resumen'
     | '/ruta'
@@ -116,6 +126,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/admin'
     | '/anulaciones'
+    | '/historial'
     | '/nuevo-prestamo'
     | '/resumen'
     | '/ruta'
@@ -127,6 +138,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/_authenticated/admin'
     | '/_authenticated/anulaciones'
+    | '/_authenticated/historial'
     | '/_authenticated/nuevo-prestamo'
     | '/_authenticated/resumen'
     | '/_authenticated/ruta'
@@ -183,6 +195,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAnulacionesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/historial': {
+      id: '/_authenticated/historial'
+      path: '/historial'
+      fullPath: '/historial'
+      preLoaderRoute: typeof AuthenticatedHistorialRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/nuevo-prestamo': {
       id: '/_authenticated/nuevo-prestamo'
       path: '/nuevo-prestamo'
@@ -210,6 +229,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedAnulacionesRoute: typeof AuthenticatedAnulacionesRoute
+  AuthenticatedHistorialRoute: typeof AuthenticatedHistorialRoute
   AuthenticatedNuevoPrestamoRoute: typeof AuthenticatedNuevoPrestamoRoute
   AuthenticatedResumenRoute: typeof AuthenticatedResumenRoute
   AuthenticatedRutaRoute: typeof AuthenticatedRutaRoute
@@ -218,6 +238,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedAnulacionesRoute: AuthenticatedAnulacionesRoute,
+  AuthenticatedHistorialRoute: AuthenticatedHistorialRoute,
   AuthenticatedNuevoPrestamoRoute: AuthenticatedNuevoPrestamoRoute,
   AuthenticatedResumenRoute: AuthenticatedResumenRoute,
   AuthenticatedRutaRoute: AuthenticatedRutaRoute,

@@ -92,6 +92,14 @@ export function computeLoanProgress(
   };
 }
 
+export type LoanStatus = "liquidado" | "atrasado" | "al_corriente";
+
+/** One label per credit for the credit history list: paid off, late, or on track. */
+export function describeLoanStatus(progress: LoanProgress): LoanStatus {
+  if (progress.saldoRestante <= 0) return "liquidado";
+  return progress.estaAtrasado ? "atrasado" : "al_corriente";
+}
+
 export interface WorkerPortfolioStats {
   montoTotalPrestado: number;
   montoCobrado: number;

@@ -52,6 +52,12 @@
 - [x] Añadir estadísticas similares a la imagen de referencia en Resumen y Cuadre General.
 - [x] Comprobar cálculos y presentación con datos de prueba a 320, 390 y 1009 px; 114 pruebas aprobadas.
 
+# Historial de crédito
+- [x] Añadir el botón "Historial de crédito" al menú lateral, arriba de Cuadre General.
+- [x] Crear la página con cada crédito, sus abonos, saldo y estado.
+- [x] Probar el estado del crédito y compilar.
+- [ ] Comprobar la pantalla con la sesión del usuario.
+
 # Cámara en Samsung A07
 - [x] Usar apertura nativa directa de cámara y filtro de imágenes compatible con Android.
 - [x] Comprobar toque, selección y envío al escaneo en una prueba aislada; 11 pruebas aprobadas.
