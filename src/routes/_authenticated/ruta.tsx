@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   CheckCircle2,
   Copy,
@@ -25,8 +25,8 @@ import {
 } from "@/lib/cobro-ai.functions";
 import { optimizeCollectionRoute } from "@/lib/route-optimizer.functions";
 import { listTeamMembers } from "@/lib/admin.functions";
-import { resolveRouteWorker } from "@/lib/route-scope";
-import { computeLoanProgress, formatCurrency } from "@/lib/loans";
+import { pendingRouteLoans, resolveRouteWorker } from "@/lib/route-scope";
+import { computeLoanProgress, formatCurrency, getLocalDateKey } from "@/lib/loans";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -139,6 +139,24 @@ function RutaDelDiaPage() {
   const [aiResult, setAiResult] = useState<GenerarMensajeResult | null>(null);
   const [routeState, setRouteState] = useState<OptimizedRouteState | null>(null);
   const [selectedWorkerId, setSelectedWorkerId] = useState("");
+  const [routeDay, setRouteDay] = useState("");
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const refreshDay = () => {
+      const now = new Date();
+      setRouteDay(getLocalDateKey(now));
+      clearTimeout(timer);
+      const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      timer = setTimeout(refreshDay, tomorrow.getTime() - now.getTime() + 100);
+    };
+    refreshDay();
+    window.addEventListener("focus", refreshDay);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("focus", refreshDay);
+    };
+  }, []);
 
   const { data: role, isLoading: loadingRole, isError: roleError } = useQuery({
     queryKey: ["user-role", user.id],
@@ -157,8 +175,9 @@ function RutaDelDiaPage() {
   const workerId = resolveRouteWorker(role, user.id, selectedWorkerId, team);
 
   const { data: loans = [], isFetching: loadingLoans, isError: loansError, refetch: refetchLoans } = useQuery({
-    queryKey: ["ruta-loans", user.id, workerId],
-    enabled: Boolean(workerId),
+    queryKey: ["ruta-loans", user.id, workerId, routeDay],
+    enabled: Boolean(workerId && routeDay),
+    refetchOnMount: "always",
     queryFn: async () => {
       if (!workerId) return [];
       const { data, error } = await supabase
@@ -169,7 +188,8 @@ function RutaDelDiaPage() {
       if (error) throw error;
 
       const items: RutaLoanItem[] = [];
-      for (const row of data ?? []) {
+      const now = new Date();
+      for (const row of pendingRouteLoans(data ?? [], now)) {
         const cliente = row.clientes;
         if (!cliente) continue;
         const progress = computeLoanProgress(
@@ -180,6 +200,7 @@ function RutaDelDiaPage() {
             fecha_inicio: row.fecha_inicio,
           },
           (row.pagos ?? []).map((p) => ({ monto: Number(p.monto), created_at: p.created_at })),
+          now,
         );
         if (progress.saldoRestante <= 0) continue;
         const comentarios: ClienteComentario[] = (cliente.comentarios_cobro ?? [])
@@ -213,23 +234,25 @@ function RutaDelDiaPage() {
           comentarios,
         });
       }
-      // Pending today first, then already paid today
-      return items.sort((a, b) => Number(a.pagadoHoy > 0) - Number(b.pagadoHoy > 0));
+      return items;
     },
   });
 
   const registerPayment = useMutation({
-    mutationFn: async ({ prestamoId, monto }: { prestamoId: string; monto: number }) => {
+    mutationFn: async ({ prestamoId, monto }: { prestamoId: string; clienteId: string; monto: number }) => {
       const { error } = await supabase.from("pagos").insert({
         prestamo_id: prestamoId,
         monto,
       });
       if (error) throw error;
     },
-    onSuccess: () => {
+    onSuccess: (_data, payment) => {
       toast.success("Abono registrado correctamente");
       setSelectedLoan(null);
       setAbonoAmount("");
+      queryClient.setQueryData<RutaLoanItem[]>(["ruta-loans", user.id, workerId, routeDay],
+        (items) => items?.filter((item) => item.clienteId !== payment.clienteId));
+      setRouteState(null);
       void queryClient.invalidateQueries({ queryKey: ["ruta-loans"] });
       void queryClient.invalidateQueries({ queryKey: ["resumen-data"] });
     },
@@ -264,8 +287,7 @@ function RutaDelDiaPage() {
 
   const createOptimalRoute = useMutation({
     mutationFn: async () => {
-      const pendingLoans = loans.filter((l) => l.pagadoHoy === 0);
-      const sourceLoans = pendingLoans.length > 0 ? pendingLoans : loans;
+      const sourceLoans = loans;
       const withGps = sourceLoans.filter(
         (l) => l.clienteLatitud !== null && l.clienteLongitud !== null,
       );
@@ -363,12 +385,12 @@ function RutaDelDiaPage() {
       toast.error("El abono no puede superar el saldo restante");
       return;
     }
-    registerPayment.mutate({ prestamoId: selectedLoan.id, monto });
+    registerPayment.mutate({ prestamoId: selectedLoan.id, clienteId: selectedLoan.clienteId, monto });
   }
 
   const term = search.trim().toLowerCase();
   const filtered = loans.filter((l) => l.clienteNombre.toLowerCase().includes(term));
-  const pendingTodayCount = loans.filter((l) => l.pagadoHoy === 0).length;
+  const pendingTodayCount = loans.length;
   const isLoading = loadingRole || (canSelectRoute && loadingTeam) || loadingLoans;
 
   return (
@@ -451,16 +473,16 @@ function RutaDelDiaPage() {
       ) : filtered.length === 0 ? (
         <div className="space-y-4 rounded-2xl border border-border bg-card p-8 text-center">
           <p className="text-base font-semibold text-foreground">
-            {loans.length === 0 ? canSelectRoute ? "Esta ruta no tiene préstamos activos" : "Aún no tienes préstamos activos" : "No se encontraron clientes con ese nombre"}
+            {loans.length === 0 ? "No hay cobros pendientes hoy" : "No se encontraron clientes con ese nombre"}
           </p>
           <p className="text-sm text-muted-foreground">
             {loans.length === 0
-              ? canSelectRoute ? "No hay cobros pendientes en la ruta seleccionada." : "Crea tu primer préstamo para comenzar la ruta diaria."
+              ? "Los clientes con saldo pendiente volverán a aparecer al día siguiente."
               : "Intenta con otro nombre en el buscador."}
           </p>
           {loans.length === 0 && !canSelectRoute && (
             <Button asChild className="h-13 w-full rounded-xl text-base font-bold">
-              <Link to="/nuevo-prestamo">Crear primer préstamo</Link>
+              <Link to="/nuevo-prestamo">Crear préstamo</Link>
             </Button>
           )}
         </div>

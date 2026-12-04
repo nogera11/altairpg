@@ -1,3 +1,19 @@
+import { getLocalDateKey } from "@/lib/loans";
+
+/** Hide the entire client after any recorded visit today, including zero payments. */
+export function pendingRouteLoans<T extends {
+  clientes: { id: string } | null;
+  pagos: ReadonlyArray<{ created_at: string }> | null;
+}>(loans: ReadonlyArray<T>, now: Date = new Date()): T[] {
+  const today = getLocalDateKey(now);
+  const visitedClients = new Set(
+    loans.filter((loan) => loan.pagos?.some((payment) =>
+      getLocalDateKey(new Date(payment.created_at)) === today,
+    )).map((loan) => loan.clientes?.id),
+  );
+  return loans.filter((loan) => loan.clientes && !visitedClients.has(loan.clientes.id));
+}
+
 /** UI selection only; database policies remain the authorization boundary. */
 export function resolveRouteWorker(
   role: string | undefined,
