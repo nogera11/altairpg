@@ -30,6 +30,7 @@ import { moveRouteItem, orderRouteItems } from "@/lib/route-order";
 import { parseAmountText } from "@/lib/amounts";
 import { useAmountInput } from "@/hooks/use-amount-input";
 import { SortableClientList } from "@/components/sortable-client-list";
+import { CollectionMenu } from "@/components/collection-menu";
 import { computeLoanProgress, formatCurrency, getLocalDateKey } from "@/lib/loans";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -427,6 +428,14 @@ function RutaDelDiaPage() {
               Préstamo
             </Link>
           </Button>
+          <CollectionMenu
+            key={`${user.id}:${orderKey}:${routeDay}`}
+            items={orderedLoans}
+            loading={isLoading}
+            error={roleError || teamError || loansError}
+            needsRoute={canSelectRoute && !workerId}
+            onSelect={openAbonoModal}
+          />
         </div>
       </div>
 
