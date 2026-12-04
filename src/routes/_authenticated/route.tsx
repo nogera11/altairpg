@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ban, BarChart3, ListChecks, LogOut, PlusCircle, Scale, Shield } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { canCancelRecords } from "@/lib/cancellations";
 import {
   Sheet,
   SheetClose,
@@ -177,15 +178,16 @@ function AuthenticatedLayout() {
                   <span>Cuadre General</span>
                 </Link>
               </SheetClose>
-              <Button
-                type="button"
-                variant="ghost"
-                disabled
-                className="min-h-12 justify-start gap-3 rounded-xl px-3 text-base font-medium text-muted-foreground [&_svg]:size-5"
-              >
-                <Ban aria-hidden="true" />
-                <span>Anulaciones</span>
-              </Button>
+              {canCancelRecords(role) && (
+                <SheetClose asChild>
+                  <Link to="/anulaciones" className={pathname === "/anulaciones"
+                    ? "flex min-h-12 items-center gap-3 rounded-xl bg-primary px-3 font-bold text-primary-foreground"
+                    : "flex min-h-12 items-center gap-3 rounded-xl px-3 font-medium text-muted-foreground transition-colors hover:bg-muted"}>
+                    <Ban className="h-5 w-5" aria-hidden="true" />
+                    <span>Anulaciones</span>
+                  </Link>
+                </SheetClose>
+              )}
             </nav>
           </div>
           <SheetFooter className="border-t border-border p-3">

@@ -14,6 +14,46 @@ export type Database = {
   }
   public: {
     Tables: {
+      anulaciones: {
+        Row: {
+          anulado_por: string
+          cliente_nombre: string
+          created_at: string
+          id: string
+          monto: number
+          motivo: string
+          original: NonNullable<Json>
+          propietario_id: string | null
+          registro_id: string
+          tipo: string
+        }
+        ComputedFields: never
+        Insert: {
+          anulado_por: string
+          cliente_nombre: string
+          created_at?: string
+          id?: string
+          monto: number
+          motivo: string
+          original: NonNullable<Json>
+          propietario_id?: string | null
+          registro_id: string
+          tipo: string
+        }
+        Update: {
+          anulado_por?: string
+          cliente_nombre?: string
+          created_at?: string
+          id?: string
+          monto?: number
+          motivo?: string
+          original?: NonNullable<Json>
+          propietario_id?: string | null
+          registro_id?: string
+          tipo?: string
+        }
+        Relationships: []
+      }
       clientes: {
         Row: {
           created_at: string
@@ -236,6 +276,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      anular_registro: {
+        Args: { _motivo: string; _registro_id: string; _tipo: string }
+        Returns: string
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

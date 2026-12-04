@@ -44,4 +44,5 @@
 
 # Anulaciones
 - [x] Añadir la opción al menú de Ajustes, sin modificar registros.
-- [ ] Activar la opción: pendiente de confirmar si anula abonos, préstamos o ambos.
+- [ ] Habilitar anulaciones de abonos y préstamos con confirmación y acceso autorizado.
+- [ ] Verificar las anulaciones y su efecto en saldos y ruta.

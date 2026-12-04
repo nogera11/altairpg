@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedAnulacionesRouteImport } from './routes/_authenticated/anulaciones'
 import { Route as AuthenticatedNuevoPrestamoRouteImport } from './routes/_authenticated/nuevo-prestamo'
 import { Route as AuthenticatedResumenRouteImport } from './routes/_authenticated/resumen'
 import { Route as AuthenticatedRutaRouteImport } from './routes/_authenticated/ruta'
@@ -42,6 +43,12 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAnulacionesRoute =
+  AuthenticatedAnulacionesRouteImport.update({
+    id: '/anulaciones',
+    path: '/anulaciones',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedNuevoPrestamoRoute =
   AuthenticatedNuevoPrestamoRouteImport.update({
     id: '/nuevo-prestamo',
@@ -64,6 +71,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/anulaciones': typeof AuthenticatedAnulacionesRoute
   '/nuevo-prestamo': typeof AuthenticatedNuevoPrestamoRoute
   '/resumen': typeof AuthenticatedResumenRoute
   '/ruta': typeof AuthenticatedRutaRoute
@@ -73,6 +81,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/anulaciones': typeof AuthenticatedAnulacionesRoute
   '/nuevo-prestamo': typeof AuthenticatedNuevoPrestamoRoute
   '/resumen': typeof AuthenticatedResumenRoute
   '/ruta': typeof AuthenticatedRutaRoute
@@ -84,6 +93,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/anulaciones': typeof AuthenticatedAnulacionesRoute
   '/_authenticated/nuevo-prestamo': typeof AuthenticatedNuevoPrestamoRoute
   '/_authenticated/resumen': typeof AuthenticatedResumenRoute
   '/_authenticated/ruta': typeof AuthenticatedRutaRoute
@@ -95,6 +105,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/admin'
+    | '/anulaciones'
     | '/nuevo-prestamo'
     | '/resumen'
     | '/ruta'
@@ -104,6 +115,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/admin'
+    | '/anulaciones'
     | '/nuevo-prestamo'
     | '/resumen'
     | '/ruta'
@@ -114,6 +126,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/_authenticated/admin'
+    | '/_authenticated/anulaciones'
     | '/_authenticated/nuevo-prestamo'
     | '/_authenticated/resumen'
     | '/_authenticated/ruta'
@@ -163,6 +176,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/anulaciones': {
+      id: '/_authenticated/anulaciones'
+      path: '/anulaciones'
+      fullPath: '/anulaciones'
+      preLoaderRoute: typeof AuthenticatedAnulacionesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/nuevo-prestamo': {
       id: '/_authenticated/nuevo-prestamo'
       path: '/nuevo-prestamo'
@@ -189,6 +209,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedAnulacionesRoute: typeof AuthenticatedAnulacionesRoute
   AuthenticatedNuevoPrestamoRoute: typeof AuthenticatedNuevoPrestamoRoute
   AuthenticatedResumenRoute: typeof AuthenticatedResumenRoute
   AuthenticatedRutaRoute: typeof AuthenticatedRutaRoute
@@ -196,6 +217,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedAnulacionesRoute: AuthenticatedAnulacionesRoute,
   AuthenticatedNuevoPrestamoRoute: AuthenticatedNuevoPrestamoRoute,
   AuthenticatedResumenRoute: AuthenticatedResumenRoute,
   AuthenticatedRutaRoute: AuthenticatedRutaRoute,
