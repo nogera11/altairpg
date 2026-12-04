@@ -446,7 +446,7 @@ function AdminPage() {
               <h2 className="text-base font-bold text-foreground">Crear trabajador</h2>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="new-worker-user" className="text-sm font-semibold">Usuario (sin correo)</Label>
+              <Label htmlFor="new-worker-user" className="text-sm font-semibold">Usuario </Label>
               <Input
                 id="new-worker-user"
                 value={newUsername}
