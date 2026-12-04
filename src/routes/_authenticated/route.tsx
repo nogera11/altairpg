@@ -211,7 +211,7 @@ function AuthenticatedLayout() {
           }
         >
           {navItems.map(({ to, label, icon: Icon }) => {
-            const active = pathname === to;
+            const active = isMenuItemActive(to);
             return (
               <Link
                 key={to}
