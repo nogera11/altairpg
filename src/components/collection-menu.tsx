@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { ChevronRight, Search, Users } from "lucide-react";
+import { ChevronRight, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { collectionMenuBatch, collectionMenuClients, isCollectionMenuSwipe } from "@/lib/collection-menu";
 
 interface CollectionClient {
@@ -59,11 +59,6 @@ export function CollectionMenu<T extends CollectionClient>({ items, loading, err
 
   return (
     <Sheet open={open} onOpenChange={(value) => { setOpen(value); if (value) { setBatches(1); setSearch(""); } }}>
-      <SheetTrigger asChild>
-        <Button type="button" variant="outline" size="icon" aria-label="Abrir clientes a cobrar" title="Clientes a cobrar" className="h-10 w-10 shrink-0 rounded-xl">
-          <Users className="h-5 w-5" />
-        </Button>
-      </SheetTrigger>
       <SheetContent side="right" className="flex w-[min(100vw,24rem)] flex-col gap-0 p-0 sm:max-w-sm">
         <SheetHeader className="shrink-0 border-b border-border px-4 py-5 text-left">
           <SheetTitle className="pr-8">Clientes a cobrar</SheetTitle>
