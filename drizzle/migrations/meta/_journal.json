@@ -99,6 +99,13 @@
       "when": 1796330726793,
       "tag": "0013_add_client_birth_date",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796359109751,
+      "tag": "0014_restrict_loan_interest_to_route_admin",
+      "breakpoints": true
     }
   ]
 }

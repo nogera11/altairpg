@@ -39,3 +39,4 @@ use the editor.
 - Pass every freshly selected identification file, from camera or gallery, directly to the authenticated scanner and validate extracted birth dates with the shared client validator; this avoids missed or stale photo scans and invalid form dates.
 - Guard the client record and default absent loan, message, and payment collections before rendering existing-client details; incomplete query results must not crash the loan form.
 - Validate worker usernames with the shared validator so every account mixes letters and digits; check it on the client before submit and again in the server function that creates or edits the account.
+- Resolve new-loan interest through the shared interest helper and enforce it with a database trigger using authenticated roles; disabling the field alone must never be the authorization boundary.

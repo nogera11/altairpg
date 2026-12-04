@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { reverseGeocodeCoords } from "@/lib/geocoding.functions";
 import { calculateLoanSummary, formatCurrency } from "@/lib/loans";
+import { canEditLoanInterest, DEFAULT_LOAN_INTEREST, resolveLoanInterest } from "@/lib/loan-interest";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -51,8 +52,18 @@ function NuevoPrestamoPage() {
   const savedClientId = useRef<string | null>(null);
 
   const [monto, setMonto] = useState("1000");
-  const [interes, setInteres] = useState("20");
+  const [interes, setInteres] = useState(String(DEFAULT_LOAN_INTEREST));
   const [plazoDias, setPlazoDias] = useState("20");
+
+  const { data: role, isLoading: loadingRole, isError: roleError } = useQuery({
+    queryKey: ["user-role", user.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", user.id).maybeSingle();
+      if (error) throw error;
+      return data?.role ?? "cobrador";
+    },
+  });
+  const canChangeInterest = canEditLoanInterest(role);
 
   const captureGps = useCallback(() => {
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
@@ -114,7 +125,7 @@ function NuevoPrestamoPage() {
   });
 
   const parsedMonto = Number(monto);
-  const parsedInteres = Number(interes);
+  const parsedInteres = resolveLoanInterest(role, Number(interes));
   const parsedPlazo = Number(plazoDias);
   const summary = calculateLoanSummary(parsedMonto, parsedInteres, parsedPlazo);
 
@@ -140,6 +151,7 @@ function NuevoPrestamoPage() {
 
   const createLoan = useMutation({
     mutationFn: async () => {
+      if (loadingRole || roleError) throw new Error("No se pudieron verificar tus permisos. Inténtalo nuevamente.");
       let clienteId = selectedClientId;
 
       if (clientMode === "new" && savedClientId.current) {
@@ -203,6 +215,10 @@ function NuevoPrestamoPage() {
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (scanCredential.isPending) return;
+    if (loadingRole || roleError) {
+      toast.error("No se pudieron verificar tus permisos. Inténtalo nuevamente.");
+      return;
+    }
     if (clientMode === "new" && !nombre.trim()) {
       toast.error("Ingresa el nombre del cliente");
       return;
@@ -396,8 +412,9 @@ function NuevoPrestamoPage() {
               inputMode="decimal"
               min="0"
               step="0.5"
-              value={interes}
-              onChange={(e) => setInteres(e.target.value)}
+              value={canChangeInterest ? interes : String(DEFAULT_LOAN_INTEREST)}
+              disabled={!canChangeInterest || createLoan.isPending}
+              onChange={(e) => { if (canChangeInterest) setInteres(e.target.value); }}
               className="h-13 rounded-xl text-lg font-bold tabular-nums"
               required
             />
@@ -432,7 +449,7 @@ function NuevoPrestamoPage() {
 
       <Button
         type="submit"
-        disabled={createLoan.isPending || scanCredential.isPending}
+        disabled={createLoan.isPending || scanCredential.isPending || loadingRole || roleError}
         className="h-14 w-full rounded-2xl text-base font-bold"
       >
         {createLoan.isPending ? "Guardando préstamo..." : "Guardar Préstamo"}
