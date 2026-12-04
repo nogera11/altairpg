@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link, Outlet, redirect, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BarChart3, ListChecks, LogOut, PlusCircle, Settings, Shield } from "lucide-react";
+import { BarChart3, ListChecks, LogOut, PlusCircle, Shield } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import {
@@ -79,7 +79,20 @@ function AuthenticatedLayout() {
             onClick={() => setMenuOpen(true)}
             className="absolute left-3 top-1/2 h-10 w-10 -translate-y-1/2 rounded-xl"
           >
-            <Settings className="h-5 w-5" />
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              className="h-6 w-6"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.8}
+              strokeLinejoin="round"
+            >
+              <rect x="3" y="3" width="18" height="18" rx="3.5" />
+              <rect x="6.5" y="6.3" width="11" height="2.7" rx="1" fill="currentColor" stroke="none" />
+              <rect x="6.5" y="10.6" width="11" height="2.7" rx="1" fill="currentColor" stroke="none" />
+              <rect x="6.5" y="14.9" width="11" height="2.7" rx="1" fill="currentColor" stroke="none" />
+            </svg>
           </Button>
           <div className="absolute left-1/2 flex -translate-x-1/2 items-center gap-2.5">
             <img src="/icon.svg" alt="ALTAiR" className="h-9 w-9 rounded-xl" />
