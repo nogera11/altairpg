@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { reverseGeocodeCoords } from "@/lib/geocoding.functions";
 import { calculateLoanSummary, formatCurrency } from "@/lib/loans";
+import { parseAmountText, sanitizeAmountText } from "@/lib/amounts";
 import { canEditLoanInterest, DEFAULT_LOAN_INTEREST, resolveLoanInterest } from "@/lib/loan-interest";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -124,7 +125,7 @@ function NuevoPrestamoPage() {
     },
   });
 
-  const parsedMonto = Number(monto);
+  const parsedMonto = parseAmountText(monto);
   const parsedInteres = resolveLoanInterest(role, Number(interes));
   const parsedPlazo = Number(plazoDias);
   const summary = calculateLoanSummary(parsedMonto, parsedInteres, parsedPlazo);
@@ -393,15 +394,16 @@ function NuevoPrestamoPage() {
           <Label htmlFor="prestamo-monto" className="text-sm font-semibold">Monto prestado</Label>
           <Input
             id="prestamo-monto"
-            type="number"
+            type="text"
             inputMode="decimal"
-            min="1"
-            step="0.01"
+            autoComplete="off"
             value={monto}
-            onChange={(e) => setMonto(e.target.value)}
+            onChange={(e) => setMonto(sanitizeAmountText(e.target.value))}
+            placeholder="Ej. 1500.50"
             className="h-13 rounded-xl text-lg font-bold tabular-nums"
             required
           />
+          <p className="text-xs text-muted-foreground">Acepta centavos: usa punto o coma, por ejemplo 1500.50</p>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">

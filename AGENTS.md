@@ -40,3 +40,4 @@ use the editor.
 - Guard the client record and default absent loan, message, and payment collections before rendering existing-client details; incomplete query results must not crash the loan form.
 - Validate worker usernames with the shared validator so every account mixes letters and digits; check it on the client before submit and again in the server function that creates or edits the account.
 - Resolve new-loan interest through the shared interest helper and enforce it with a database trigger using authenticated roles; disabling the field alone must never be the authorization boundary.
+- Read typed money amounts through the shared amounts helper so a comma or a dot both work as the decimal separator; never parse an amount input with Number() directly.

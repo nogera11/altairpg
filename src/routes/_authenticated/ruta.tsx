@@ -27,6 +27,7 @@ import { optimizeCollectionRoute } from "@/lib/route-optimizer.functions";
 import { listTeamMembers } from "@/lib/admin.functions";
 import { pendingRouteLoans, resolveRouteWorker } from "@/lib/route-scope";
 import { moveRouteItem, orderRouteItems } from "@/lib/route-order";
+import { parseAmountText, sanitizeAmountText } from "@/lib/amounts";
 import { SortableClientList } from "@/components/sortable-client-list";
 import { computeLoanProgress, formatCurrency, getLocalDateKey } from "@/lib/loans";
 import { Button } from "@/components/ui/button";
@@ -379,8 +380,8 @@ function RutaDelDiaPage() {
   function handleConfirmAbono(e: FormEvent) {
     e.preventDefault();
     if (!selectedLoan) return;
-    const monto = Number(abonoAmount);
-    if (abonoAmount.trim() === "" || !Number.isFinite(monto) || monto < 0) {
+    const monto = parseAmountText(abonoAmount);
+    if (Number.isNaN(monto) || monto < 0) {
       toast.error("Ingresa un monto de cero o mayor");
       return;
     }
@@ -604,12 +605,12 @@ function RutaDelDiaPage() {
               </Label>
               <Input
                 id="abono-monto"
-                type="number"
+                type="text"
                 inputMode="decimal"
-                step="0.01"
-                min="0"
+                autoComplete="off"
                 value={abonoAmount}
-                onChange={(e) => setAbonoAmount(e.target.value)}
+                onChange={(e) => setAbonoAmount(sanitizeAmountText(e.target.value))}
+                placeholder="Ej. 150.50"
                 className="h-14 rounded-xl text-2xl font-bold tabular-nums"
                 required
               />
