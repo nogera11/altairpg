@@ -146,24 +146,6 @@ function AuthenticatedLayout() {
               Ajustes
             </p>
             <nav className="flex flex-col gap-1" aria-label="Ajustes">
-              {navItems.map(({ to, label, icon: Icon }) => {
-                const active = isMenuItemActive(to);
-                return (
-                  <SheetClose asChild key={to}>
-                    <Link
-                      to={to}
-                      className={
-                        active
-                          ? "flex min-h-12 items-center gap-3 rounded-xl bg-primary px-3 font-bold text-primary-foreground"
-                          : "flex min-h-12 items-center gap-3 rounded-xl px-3 font-medium text-muted-foreground transition-colors hover:bg-muted"
-                      }
-                    >
-                      <Icon className="h-5 w-5" />
-                      <span>{label}</span>
-                    </Link>
-                  </SheetClose>
-                );
-              })}
               <SheetClose asChild>
                 <Link
                   to="/resumen"
