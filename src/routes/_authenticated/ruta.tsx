@@ -27,7 +27,8 @@ import { optimizeCollectionRoute } from "@/lib/route-optimizer.functions";
 import { listTeamMembers } from "@/lib/admin.functions";
 import { pendingRouteLoans, resolveRouteWorker } from "@/lib/route-scope";
 import { moveRouteItem, orderRouteItems } from "@/lib/route-order";
-import { parseAmountText, sanitizeAmountText } from "@/lib/amounts";
+import { parseAmountText } from "@/lib/amounts";
+import { useAmountInput } from "@/hooks/use-amount-input";
 import { SortableClientList } from "@/components/sortable-client-list";
 import { computeLoanProgress, formatCurrency, getLocalDateKey } from "@/lib/loans";
 import { Button } from "@/components/ui/button";
@@ -136,7 +137,7 @@ function RutaDelDiaPage() {
   const runOptimizeRoute = useServerFn(optimizeCollectionRoute);
   const [search, setSearch] = useState("");
   const [selectedLoan, setSelectedLoan] = useState<RutaLoanItem | null>(null);
-  const [abonoAmount, setAbonoAmount] = useState("");
+  const abonoInput = useAmountInput();
   const [aiLoan, setAiLoan] = useState<RutaLoanItem | null>(null);
   const [situacion, setSituacion] = useState("");
   const [aiResult, setAiResult] = useState<GenerarMensajeResult | null>(null);
@@ -253,7 +254,7 @@ function RutaDelDiaPage() {
     onSuccess: (_data, payment) => {
       toast.success("Abono registrado correctamente");
       setSelectedLoan(null);
-      setAbonoAmount("");
+      abonoInput.setAmount("");
       queryClient.setQueryData<RutaLoanItem[]>(["ruta-loans", user.id, workerId, routeDay],
         (items) => items?.filter((item) => item.clienteId !== payment.clienteId));
       setRouteState(null);
@@ -349,7 +350,7 @@ function RutaDelDiaPage() {
   function openAbonoModal(item: RutaLoanItem) {
     setSelectedLoan(item);
     const suggested = Math.min(item.cuotaDiaria, item.saldoRestante);
-    setAbonoAmount(String(suggested));
+    abonoInput.setAmount(String(suggested));
   }
 
   function openAiModal(item: RutaLoanItem) {
@@ -380,7 +381,7 @@ function RutaDelDiaPage() {
   function handleConfirmAbono(e: FormEvent) {
     e.preventDefault();
     if (!selectedLoan) return;
-    const monto = parseAmountText(abonoAmount);
+    const monto = parseAmountText(abonoInput.value);
     if (Number.isNaN(monto) || monto < 0) {
       toast.error("Ingresa un monto de cero o mayor");
       return;
@@ -608,9 +609,10 @@ function RutaDelDiaPage() {
                 type="text"
                 inputMode="decimal"
                 autoComplete="off"
-                value={abonoAmount}
-                onChange={(e) => setAbonoAmount(sanitizeAmountText(e.target.value))}
-                placeholder="Ej. 150.50"
+                ref={abonoInput.inputRef}
+                value={abonoInput.display}
+                onChange={abonoInput.onChange}
+                placeholder="Ej. 150,50"
                 className="h-14 rounded-xl text-2xl font-bold tabular-nums"
                 required
               />
@@ -622,7 +624,7 @@ function RutaDelDiaPage() {
                   variant="outline"
                   className="h-11 rounded-xl font-semibold"
                   onClick={() =>
-                    setAbonoAmount(String(Math.min(selectedLoan.cuotaDiaria, selectedLoan.saldoRestante)))
+                    abonoInput.setAmount(String(Math.min(selectedLoan.cuotaDiaria, selectedLoan.saldoRestante)))
                   }
                 >
                   Cuota ({formatCurrency(Math.min(selectedLoan.cuotaDiaria, selectedLoan.saldoRestante))})
@@ -631,7 +633,7 @@ function RutaDelDiaPage() {
                   type="button"
                   variant="outline"
                   className="h-11 rounded-xl font-semibold"
-                  onClick={() => setAbonoAmount(String(selectedLoan.saldoRestante))}
+                  onClick={() => abonoInput.setAmount(String(selectedLoan.saldoRestante))}
                 >
                   Liquidar saldo
                 </Button>

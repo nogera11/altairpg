@@ -7,7 +7,8 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { reverseGeocodeCoords } from "@/lib/geocoding.functions";
 import { calculateLoanSummary, formatCurrency } from "@/lib/loans";
-import { parseAmountText, sanitizeAmountText } from "@/lib/amounts";
+import { parseAmountText } from "@/lib/amounts";
+import { useAmountInput } from "@/hooks/use-amount-input";
 import { canEditLoanInterest, DEFAULT_LOAN_INTEREST, resolveLoanInterest } from "@/lib/loan-interest";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,7 +53,7 @@ function NuevoPrestamoPage() {
   const [identificationFile, setIdentificationFile] = useState<File | null>(null);
   const savedClientId = useRef<string | null>(null);
 
-  const [monto, setMonto] = useState("1000");
+  const montoInput = useAmountInput("1000");
   const [interes, setInteres] = useState(String(DEFAULT_LOAN_INTEREST));
   const [plazoDias, setPlazoDias] = useState("20");
 
@@ -125,7 +126,7 @@ function NuevoPrestamoPage() {
     },
   });
 
-  const parsedMonto = parseAmountText(monto);
+  const parsedMonto = parseAmountText(montoInput.value);
   const parsedInteres = resolveLoanInterest(role, Number(interes));
   const parsedPlazo = Number(plazoDias);
   const summary = calculateLoanSummary(parsedMonto, parsedInteres, parsedPlazo);
@@ -397,13 +398,16 @@ function NuevoPrestamoPage() {
             type="text"
             inputMode="decimal"
             autoComplete="off"
-            value={monto}
-            onChange={(e) => setMonto(sanitizeAmountText(e.target.value))}
-            placeholder="Ej. 1500.50"
+            ref={montoInput.inputRef}
+            value={montoInput.display}
+            onChange={montoInput.onChange}
+            placeholder="Ej. 1.500,50"
             className="h-13 rounded-xl text-lg font-bold tabular-nums"
             required
           />
-          <p className="text-xs text-muted-foreground">Acepta centavos: usa punto o coma, por ejemplo 1500.50</p>
+          <p className="text-xs text-muted-foreground">
+            Un punto por cada mil. Para centavos usa coma o punto, por ejemplo 1.500,50
+          </p>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">

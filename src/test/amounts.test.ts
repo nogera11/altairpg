@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { parseAmountText, sanitizeAmountText } from "@/lib/amounts";
+import {
+  canonicalizeAmountText,
+  caretAfterDigits,
+  countDigitsBeforeCaret,
+  formatAmountWithThousands,
+  parseAmountText,
+  sanitizeAmountText,
+} from "@/lib/amounts";
 
 describe("sanitizeAmountText", () => {
   it("mantiene los decimales escritos con punto", () => {
