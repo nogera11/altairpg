@@ -74,19 +74,19 @@ function AuthenticatedLayout() {
   return (
     <div className="min-h-screen bg-background pb-24">
       <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur-sm">
-        <div className="relative mx-auto flex h-16 max-w-lg items-center justify-end px-4">
+        <div className="relative mx-auto flex h-28 max-w-lg items-center justify-end px-4">
           <Button
             type="button"
             variant="ghost"
             size="icon"
             aria-label="Abrir ajustes"
             onClick={() => setMenuOpen(true)}
-            className="absolute left-2.5 top-1/2 h-12 w-12 -translate-y-1/2 rounded-2xl"
+            className="absolute left-0 top-1/2 h-24 w-24 -translate-y-1/2 rounded-2xl [&_svg]:size-18"
           >
             <svg
               viewBox="0 0 24 24"
               aria-hidden="true"
-              className="h-9 w-9"
+              className="h-18 w-18"
               fill="none"
               stroke="currentColor"
               strokeWidth={1.8}
@@ -98,7 +98,7 @@ function AuthenticatedLayout() {
               <rect x="6" y="15.2" width="12" height="3" rx="1.1" fill="currentColor" stroke="none" />
             </svg>
           </Button>
-          <div className="absolute left-1/2 flex -translate-x-1/2 items-center gap-2.5">
+          <div className="absolute left-1/2 flex -translate-x-1/2 items-center gap-1.5">
             <img src="/icon.svg" alt="ALTAiR" className="h-9 w-9 rounded-xl" />
             <div>
               <p className="font-[var(--font-display)] text-lg font-bold leading-none text-foreground">
