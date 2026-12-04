@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { displayWorkerName, normalizeUsername, toAuthEmail } from "@/lib/username";
+import { displayWorkerName, normalizeUsername, toAuthEmail, validarUsuario } from "@/lib/username";
 
 export type AppRole = "admin" | "admin_ruta" | "cobrador";
 
@@ -64,8 +64,9 @@ export const createWorkerAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: { username: string; password: string; role: AppRole }) => {
     const cleanUser = normalizeUsername(data.username);
-    if (cleanUser.length < 3) {
-      throw new Error("El usuario debe tener al menos 3 caracteres (letras, números, . _ -).");
+    const usuarioError = validarUsuario(data.username);
+    if (usuarioError) {
+      throw new Error(usuarioError);
     }
     if (!data.password || data.password.length < 6) {
       throw new Error("La contraseña debe tener al menos 6 caracteres.");
@@ -121,8 +122,9 @@ export const updateWorkerAccount = createServerFn({ method: "POST" })
         throw new Error("La nueva contraseña debe tener al menos 6 caracteres.");
       }
       const cleanUsername = data.username?.trim();
-      if (cleanUsername && !cleanUsername.includes("@") && normalizeUsername(cleanUsername).length < 3) {
-        throw new Error("El usuario debe tener al menos 3 caracteres.");
+      if (cleanUsername && !cleanUsername.includes("@")) {
+        const usuarioError = validarUsuario(cleanUsername);
+        if (usuarioError) throw new Error(usuarioError);
       }
       return data;
     },

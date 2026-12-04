@@ -36,3 +36,4 @@ use the editor.
 - Treat zero payments as persisted no-collection visits in the shared loan-progress calculation so route and portfolio states agree without inflating collections.
 - Pass every freshly selected identification file, from camera or gallery, directly to the authenticated scanner and validate extracted birth dates with the shared client validator; this avoids missed or stale photo scans and invalid form dates.
 - Guard the client record and default absent loan, message, and payment collections before rendering existing-client details; incomplete query results must not crash the loan form.
+- Validate worker usernames with the shared validator so every account mixes letters and digits; check it on the client before submit and again in the server function that creates or edits the account.

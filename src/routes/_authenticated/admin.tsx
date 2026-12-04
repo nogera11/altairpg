@@ -13,6 +13,7 @@ import {
   type TeamMember,
 } from "@/lib/admin.functions";
 import { computeLoanProgress, computeWorkerPortfolioStats, formatCurrency } from "@/lib/loans";
+import { validarUsuario } from "@/lib/username";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -199,6 +200,11 @@ function AdminPage() {
 
   function handleCreateWorker(e: FormEvent) {
     e.preventDefault();
+    const usuarioError = validarUsuario(newUsername);
+    if (usuarioError) {
+      toast.error(usuarioError);
+      return;
+    }
     createWorker.mutate({
       username: newUsername,
       password: newPassword,
@@ -226,7 +232,15 @@ function AdminPage() {
       role: isRouteAdmin ? "cobrador" : editRole,
     };
     if (editUsername.trim() && editUsername.trim() !== editingMember.username) {
-      payload.username = editUsername.trim();
+      const nuevoUsuario = editUsername.trim();
+      if (!nuevoUsuario.includes("@")) {
+        const usuarioError = validarUsuario(nuevoUsuario);
+        if (usuarioError) {
+          toast.error(usuarioError);
+          return;
+        }
+      }
+      payload.username = nuevoUsuario;
     }
     if (editPassword.trim()) {
       payload.password = editPassword.trim();
@@ -451,10 +465,13 @@ function AdminPage() {
                 id="new-worker-user"
                 value={newUsername}
                 onChange={(e) => setNewUsername(e.target.value)}
-                placeholder="ej. carlos.cobro"
+                placeholder="ej. carlos2026"
                 className="h-13 rounded-xl text-base"
                 required
               />
+              <p className="text-xs font-medium text-muted-foreground">
+                Necesita letras y números, mínimo 3 caracteres.
+              </p>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="new-worker-pass" className="text-sm font-semibold">Contraseña</Label>

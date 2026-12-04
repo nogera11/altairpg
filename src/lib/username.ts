@@ -1,4 +1,5 @@
 const SYNTHETIC_DOMAIN = "@altair.local";
+const USUARIO_MIN_LONGITUD = 3;
 
 export function normalizeUsername(raw: string): string {
   return raw
@@ -20,4 +21,22 @@ export function displayWorkerName(email: string): string {
     return email.slice(0, -SYNTHETIC_DOMAIN.length);
   }
   return email;
+}
+
+/**
+ * Valida el nombre de usuario de un trabajador: mínimo 3 caracteres y debe
+ * mezclar letras y números. Devuelve el mensaje de error o null si es válido.
+ */
+export function validarUsuario(valor: string): string | null {
+  const normalizado = normalizeUsername(valor);
+  if (normalizado.length < USUARIO_MIN_LONGITUD) {
+    return "El usuario debe tener al menos 3 caracteres (letras, números, . _ -).";
+  }
+  if (!/[a-z]/.test(normalizado)) {
+    return "El usuario debe incluir al menos una letra.";
+  }
+  if (!/[0-9]/.test(normalizado)) {
+    return "El usuario debe incluir al menos un número.";
+  }
+  return null;
 }
