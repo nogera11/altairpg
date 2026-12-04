@@ -77,21 +77,21 @@ function AuthenticatedLayout() {
             size="icon"
             aria-label="Abrir ajustes"
             onClick={() => setMenuOpen(true)}
-            className="absolute left-3 top-1/2 h-10 w-10 -translate-y-1/2 rounded-xl"
+            className="absolute left-2.5 top-1/2 h-12 w-12 -translate-y-1/2 rounded-2xl"
           >
             <svg
               viewBox="0 0 24 24"
               aria-hidden="true"
-              className="h-6 w-6"
+              className="h-9 w-9"
               fill="none"
               stroke="currentColor"
               strokeWidth={1.8}
               strokeLinejoin="round"
             >
-              <rect x="3" y="3" width="18" height="18" rx="3.5" />
-              <rect x="6.5" y="6.3" width="11" height="2.7" rx="1" fill="currentColor" stroke="none" />
-              <rect x="6.5" y="10.6" width="11" height="2.7" rx="1" fill="currentColor" stroke="none" />
-              <rect x="6.5" y="14.9" width="11" height="2.7" rx="1" fill="currentColor" stroke="none" />
+              <rect x="2" y="2" width="20" height="20" rx="4" />
+              <rect x="6" y="5.8" width="12" height="3" rx="1.1" fill="currentColor" stroke="none" />
+              <rect x="6" y="10.5" width="12" height="3" rx="1.1" fill="currentColor" stroke="none" />
+              <rect x="6" y="15.2" width="12" height="3" rx="1.1" fill="currentColor" stroke="none" />
             </svg>
           </Button>
           <div className="absolute left-1/2 flex -translate-x-1/2 items-center gap-2.5">
