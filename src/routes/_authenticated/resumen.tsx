@@ -15,6 +15,7 @@ import { listTeamMembers } from "@/lib/admin.functions";
 import { summarizeCollections } from "@/lib/collection-summary";
 import { computeDailyStatistics } from "@/lib/daily-statistics";
 import { DailyStatistics } from "@/components/daily-statistics";
+import { CuadreDiario } from "@/components/cuadre-diario";
 
 type ResumenSearch = { vista?: "resumen" | "cuadre" };
 
@@ -50,6 +51,14 @@ function ResumenPage() {
   const view = Route.useSearch().vista ?? "resumen";
   const [tab, setTab] = useState<"pagos" | "atrasados">("pagos");
   const [day, setDay] = useState("");
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    if (view !== "cuadre") return;
+    setNow(new Date());
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, [view]);
+  const usuarioNombre = String(user.user_metadata?.["username"] ?? user.email?.split("@")[0] ?? "Usuario");
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     const refreshDay = () => {
@@ -153,7 +162,10 @@ function ResumenPage() {
         clientes: row.clientes,
         pagos: (row.pagos ?? []).map((payment) => ({ monto: Number(payment.monto), created_at: payment.created_at })),
       })));
-      return { totalHoy, pagos, atrasados, cuadre, collectionPayments, dailyStats };
+      const ventasHoy = (prestamosRes.data ?? [])
+        .filter((row) => row.fecha_inicio === todayKey)
+        .reduce((sum, row) => sum + Number(row.monto), 0);
+      return { totalHoy, pagos, atrasados, cuadre, collectionPayments, dailyStats, ventasHoy };
     },
   });
 
@@ -175,7 +187,7 @@ function ResumenPage() {
         {view === "cuadre" ? "Cuadre General" : "Resumen"}
       </h1>
 
-      {data && day && !isError && <DailyStatistics stats={data.dailyStats} day={day} />}
+      {view !== "cuadre" && data && day && !isError && <DailyStatistics stats={data.dailyStats} day={day} />}
 
       {isLoading ? (
         <div className="space-y-2.5">
@@ -189,132 +201,14 @@ function ResumenPage() {
           <Button variant="outline" className="mt-3" onClick={() => refetch()}>Reintentar</Button>
         </div>
       ) : view === "cuadre" ? (
-        <div className="space-y-3">
-          <section className="rounded-2xl bg-primary p-5 text-primary-foreground shadow-xs">
-            <p className="text-sm font-semibold opacity-90">Total a Cobrar</p>
-            <p className="mt-1 text-4xl font-bold tabular-nums">
-              {formatCurrency(cuadre?.cobradoHoy ?? 0)}
-            </p>
-            <p className="mt-1 text-xs font-medium opacity-90">
-              {cuadre?.prestamosActivos ?? 0}{" "}
-              {cuadre?.prestamosActivos === 1 ? "préstamo activo" : "préstamos activos"}
-            </p>
-          </section>
-
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="rounded-2xl border border-border bg-card p-4">
-              <p className="text-xs font-semibold text-muted-foreground">Total cobrado</p>
-              <p className="mt-1 text-xl font-bold tabular-nums text-success">
-                {formatCurrency(cuadre?.totalCobrado ?? 0)}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-border bg-card p-4">
-              <p className="text-xs font-semibold text-muted-foreground">Saldo por cobrar</p>
-              <p className="mt-1 text-xl font-bold tabular-nums text-foreground">
-                {formatCurrency(cuadre?.saldoPorCobrar ?? 0)}
-              </p>
-            </div>
-          </div>
-
-          <section className="rounded-2xl border border-border bg-card p-4">
-            <p className="text-sm font-bold text-foreground">Cuadre de hoy</p>
-            <div className="mt-2 space-y-1.5 text-sm">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Cobrado hoy</span>
-                <span className="font-bold tabular-nums text-success">
-                  {formatCurrency(cuadre?.cobradoHoy ?? 0)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Esperado hoy</span>
-                <span className="font-bold tabular-nums text-foreground">
-                  {formatCurrency(cuadre?.esperadoHoy ?? 0)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between border-t border-border pt-1.5">
-                <span className="font-semibold text-foreground">Diferencia</span>
-                <span
-                  className={
-                    (cuadre?.diferenciaHoy ?? 0) < 0
-                      ? "font-bold tabular-nums text-destructive"
-                      : "font-bold tabular-nums text-success"
-                  }
-                >
-                  {formatCurrency(cuadre?.diferenciaHoy ?? 0)}
-                </span>
-              </div>
-            </div>
-          </section>
-
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="rounded-2xl border border-warning/40 bg-card p-4">
-              <p className="text-xs font-semibold text-muted-foreground">Atrasado (1–3 días)</p>
-              <p className="mt-1 text-xl font-bold tabular-nums text-warning">
-                {formatCurrency(cuadre?.montoAtrasado ?? 0)}
-              </p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {cuadre?.clientesAtrasados ?? 0} {cuadre?.clientesAtrasados === 1 ? "cliente" : "clientes"}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-destructive/40 bg-card p-4">
-              <p className="text-xs font-semibold text-muted-foreground">En riesgo (+5 días)</p>
-              <p className="mt-1 text-xl font-bold tabular-nums text-destructive">
-                {formatCurrency(cuadre?.montoEnRiesgo ?? 0)}
-              </p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {cuadre?.clientesEnRiesgo ?? 0} {cuadre?.clientesEnRiesgo === 1 ? "cliente" : "clientes"}
-              </p>
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-border bg-card p-4">
-            <p className="text-sm font-semibold text-foreground">
-              {cuadre?.clientesAlCorriente ?? 0} clientes al corriente
-            </p>
-          </div>
-          <section className="border-t border-border pt-5">
-            <h2 className="text-lg font-bold text-foreground">Cobros de los últimos 7 días</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {dayLabel(collections.days[0]?.id ?? getLocalDateKey())} — {dayLabel(getLocalDateKey())}
-            </p>
-            <div className="mt-4 grid gap-6 md:grid-cols-2">
-              <section className="min-w-0">
-                <h3 className="mb-2 font-bold text-foreground">Por cobrador</h3>
-                {teamError && (
-                  <div className="mb-3 text-sm text-destructive">
-                    No se pudieron cargar los nombres del equipo.
-                    <Button variant="outline" size="sm" className="mt-2" onClick={() => refetchTeam()}>Reintentar</Button>
-                  </div>
-                )}
-                {collections.workers.length === 0 ? (
-                  <p className="py-4 text-sm text-muted-foreground">Sin cobros ni cobradores disponibles.</p>
-                ) : collections.workers.map((worker) => (
-                  <div key={worker.id} className="flex items-center justify-between gap-3 border-b border-border py-3">
-                    <div className="min-w-0">
-                      <p className="break-words font-semibold text-foreground">
-                        {workerNames.get(worker.id) ?? (worker.id === user.id ? "Mis cobros" : worker.id === "unassigned" ? "Sin cobrador asignado" : "Cobrador")}
-                      </p>
-                      <p className="text-xs text-muted-foreground">{worker.count} {worker.count === 1 ? "abono" : "abonos"}</p>
-                    </div>
-                    <p className="shrink-0 font-bold tabular-nums text-success">{formatCurrency(worker.total)}</p>
-                  </div>
-                ))}
-              </section>
-              <section className="min-w-0">
-                <h3 className="mb-2 font-bold text-foreground">Por día</h3>
-                {collections.days.map((day) => (
-                  <div key={day.id} className="flex items-center justify-between gap-3 border-b border-border py-3">
-                    <div className="min-w-0">
-                      <p className="font-semibold capitalize text-foreground">{dayLabel(day.id)}</p>
-                      <p className="text-xs text-muted-foreground">{day.count} {day.count === 1 ? "abono" : "abonos"}</p>
-                    </div>
-                    <p className="shrink-0 font-bold tabular-nums text-success">{formatCurrency(day.total)}</p>
-                  </div>
-                ))}
-              </section>
-            </div>
-          </section>
-        </div>
+        <CuadreDiario
+          ruta={role === "cobrador" ? usuarioNombre : "Todas mis rutas"}
+          usuario={usuarioNombre}
+          now={now}
+          stats={data?.dailyStats}
+          ventasHoy={data?.ventasHoy ?? 0}
+          atrasos={cuadre?.montoAtrasado ?? 0}
+        />
       ) : (
         <>
           <div className="grid grid-cols-2 gap-2">
