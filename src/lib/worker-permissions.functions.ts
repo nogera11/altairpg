@@ -36,7 +36,7 @@ export const listManagedWorkerPermissions = createServerFn({ method: "GET" })
       .select("user_id")
       .eq("created_by", context.userId)
       .eq("role", "cobrador")
-      .order("created_at", { ascending: false });
+      .order("user_id", { ascending: true });
     if (workersError) throw new Error("No se pudo cargar el equipo.");
     if (!workers?.length) return [];
 

@@ -72,6 +72,8 @@
 - [x] Aplicar los permisos a la navegación, los botones y las operaciones de guardado y anulación.
 - [x] Probar el interruptor, los accesos retirados y el acceso exclusivo con datos simulados.
 - [ ] Comprobar el cambio con trabajadores reales: pendiente de sesión autorizada; se rechazó la cuenta temporal.
+- [x] Corregir la carga del menú: ordenar por una columna existente en los roles del equipo.
+- [ ] Probar la regresión de carga y comprobar el menú con una sesión autorizada.
 
 # Teléfono que abre la aplicación de llamadas
 - [x] Abrir el marcador con el número ya escrito al tocar el teléfono del cliente.
