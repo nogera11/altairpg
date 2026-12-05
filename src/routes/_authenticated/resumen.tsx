@@ -202,7 +202,6 @@ function ResumenPage() {
         </div>
       ) : view === "cuadre" ? (
         <CuadreDiario
-          ruta={role === "cobrador" ? usuarioNombre : "Todas mis rutas"}
           usuario={usuarioNombre}
           now={now}
           stats={data?.dailyStats}

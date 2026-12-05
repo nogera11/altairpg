@@ -3,7 +3,6 @@ import { formatCurrency } from "@/lib/loans";
 import type { computeDailyStatistics } from "@/lib/daily-statistics";
 
 type Props = {
-  ruta: string;
   usuario: string;
   now: Date | null;
   stats: ReturnType<typeof computeDailyStatistics> | undefined;
@@ -22,7 +21,7 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
   );
 }
 
-export function CuadreDiario({ ruta, usuario, now, stats, ventasHoy, atrasos }: Props) {
+export function CuadreDiario({ usuario, now, stats, ventasHoy, atrasos }: Props) {
   const fecha = now ? `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}` : "—";
   const hora = now ? `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}` : "—";
   const abonos = stats?.cobradoHoy ?? 0;
@@ -36,7 +35,6 @@ export function CuadreDiario({ ruta, usuario, now, stats, ventasHoy, atrasos }: 
         </button>
       </div>
       <section className="space-y-1 px-2 text-base">
-        <Row label="Ruta" value={ruta} />
         <Row label="Usuario" value={usuario} />
         <Row label="Fecha" value={fecha} />
         <Row label="Hora" value={hora} />
