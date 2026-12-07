@@ -1,4 +1,7 @@
 # Cuadre General
+- [x] Iniciar el cobro de préstamos nuevos al siguiente día local en Ruta y metas de Resumen, conservando el desembolso del día de creación.
+- [x] Probar el primer cobro, las metas y el saldo al cambiar el día, incluyendo el cambio de año.
+- [ ] Verificar creación y aparición al día siguiente en pantalla: no hay una cuenta asociada a la sesión del solicitante y se había rechazado crear cuentas temporales.
 - [x] Conservar los totales de cartera.
 - [x] Agrupar los cobros por cobrador del equipo autorizado.
 - [x] Mostrar los cobros diarios de los últimos siete días.

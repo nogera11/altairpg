@@ -5,6 +5,7 @@ describe("Daily route after registering an installment", () => {
   const today = new Date(2026, 11, 4, 23, 59);
   const makeLoan = (id: string, clientId: string, monto?: number) => ({
     id,
+    fecha_inicio: "2026-12-03",
     clientes: { id: clientId },
     pagos: monto === undefined ? [] : [{ monto, created_at: today.toISOString() }],
   });
@@ -26,6 +27,16 @@ describe("Daily route after registering an installment", () => {
   it("keeps clients without any installment visible", () => {
     const loan = makeLoan("loan-1", "ana");
     expect(pendingRouteLoans([loan], today)).toEqual([loan]);
+  });
+  it("starts collection the day after a new loan is added, at local midnight", () => {
+    const loan = { ...makeLoan("new-loan", "ana"), fecha_inicio: "2026-12-07" };
+    expect(pendingRouteLoans([loan], new Date(2026, 11, 7, 23, 59))).toEqual([]);
+    expect(pendingRouteLoans([loan], new Date(2026, 11, 8, 0, 0))).toEqual([loan]);
+  });
+  it("does not hide an older credit when the same client receives a new loan", () => {
+    const oldLoan = makeLoan("old-loan", "ana");
+    const newLoan = { ...makeLoan("new-loan", "ana"), fecha_inicio: "2026-12-07" };
+    expect(pendingRouteLoans([oldLoan, newLoan], new Date(2026, 11, 7))).toEqual([oldLoan]);
   });
 });
 

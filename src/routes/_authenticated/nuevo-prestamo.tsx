@@ -6,7 +6,7 @@ import { LocateFixed, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { reverseGeocodeCoords } from "@/lib/geocoding.functions";
-import { calculateLoanSummary, formatCurrency } from "@/lib/loans";
+import { calculateLoanSummary, formatCurrency, getLocalDateKey } from "@/lib/loans";
 import { parseAmountText } from "@/lib/amounts";
 import { useAmountInput } from "@/hooks/use-amount-input";
 import { canEditLoanInterest, DEFAULT_LOAN_INTEREST, resolveLoanInterest } from "@/lib/loan-interest";
@@ -205,6 +205,7 @@ function NuevoPrestamoPage() {
         plazo_dias: Math.floor(parsedPlazo),
         total: summary.total,
         cuota_diaria: summary.cuotaDiaria,
+        fecha_inicio: getLocalDateKey(),
         created_by: user.id,
       });
       if (loanError) throw loanError;

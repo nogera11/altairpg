@@ -50,3 +50,4 @@ use the editor.
 - Render every displayed client phone through the shared phone-link helper so tapping it opens the dialer with the sanitized number; never hand-build tel: URLs or leave phones as plain text.
 - Route administrators alone manage their own collectors' four feature permissions; default them to enabled, hide revoked screens and actions, refresh permissions on navigation, and enforce create, payment, and cancellation writes through authenticated database checks.
 - Order managed permission lists by user_roles.user_id; that table has no creation timestamp, so timestamp ordering prevents the entire list from loading.
+- Persist the local issue day in fecha_inicio and use isLoanCollectionDue for route eligibility and daily targets; this keeps collection scheduling aligned without shifting loan progress or disbursements.

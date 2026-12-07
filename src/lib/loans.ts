@@ -25,6 +25,11 @@ export function getLocalDateKey(date: Date = new Date()): string {
   return `${y}-${m}-${d}`;
 }
 
+/** fecha_inicio is the issue date; collection starts on the next local calendar day. */
+export function isLoanCollectionDue(fechaInicio: string, now: Date = new Date()): boolean {
+  return fechaInicio < getLocalDateKey(now);
+}
+
 export interface LoanProgress {
   saldoRestante: number;
   totalPagado: number;
@@ -194,7 +199,9 @@ export function computeCuadreGeneral(
 
     if (progress.saldoRestante > 0) {
       prestamosActivos += 1;
-      esperadoHoy += Math.min(cuota, progress.saldoRestante);
+      if (isLoanCollectionDue(loan.fecha_inicio, now)) {
+        esperadoHoy += Math.min(cuota, progress.saldoRestante);
+      }
     }
 
     if (progress.diasAtraso > 5) {

@@ -1,4 +1,4 @@
-import { getLocalDateKey } from "@/lib/loans";
+import { getLocalDateKey, isLoanCollectionDue } from "@/lib/loans";
 
 export interface DailyStatisticsLoan {
   id: string;
@@ -24,7 +24,6 @@ export function computeDailyStatistics(loans: DailyStatisticsLoan[], now = new D
 
   for (const loan of loans) {
     if (loan.clientes && getLocalDateKey(new Date(loan.clientes.created_at)) === today) nuevos.add(loan.cliente_id);
-    if (loan.fecha_inicio > today) continue;
     let paidBefore = 0;
     let paidToday = 0;
     let visited = false;
@@ -39,6 +38,7 @@ export function computeDailyStatistics(loans: DailyStatisticsLoan[], now = new D
       }
     }
     cobradoHoy += paidToday;
+    if (!isLoanCollectionDue(loan.fecha_inicio, now)) continue;
     const openingBalance = Math.max(0, loan.total - paidBefore);
     if (openingBalance <= 0) continue;
     creditosDelDia += 1;

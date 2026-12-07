@@ -1,7 +1,8 @@
-import { getLocalDateKey } from "@/lib/loans";
+import { getLocalDateKey, isLoanCollectionDue } from "@/lib/loans";
 
 /** Hide the entire client after any recorded visit today, including zero payments. */
 export function pendingRouteLoans<T extends {
+  fecha_inicio: string;
   clientes: { id: string } | null;
   pagos: ReadonlyArray<{ created_at: string }> | null;
 }>(loans: ReadonlyArray<T>, now: Date = new Date()): T[] {
@@ -11,7 +12,7 @@ export function pendingRouteLoans<T extends {
       getLocalDateKey(new Date(payment.created_at)) === today,
     )).map((loan) => loan.clientes?.id),
   );
-  return loans.filter((loan) => loan.clientes && !visitedClients.has(loan.clientes.id));
+  return loans.filter((loan) => isLoanCollectionDue(loan.fecha_inicio, now) && loan.clientes && !visitedClients.has(loan.clientes.id));
 }
 
 /** UI selection only; database policies remain the authorization boundary. */

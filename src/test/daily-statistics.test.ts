@@ -6,6 +6,18 @@ const timestamp = now.toISOString();
 const loan: DailyStatisticsLoan = { id: "loan1", cliente_id: "client1", total: 1200, cuota_diaria: 60, fecha_inicio: "2026-12-01", clientes: { created_at: timestamp }, pagos: [] };
 
 describe("estadísticas diarias", () => {
+  it("includes the new loan in the collection goal only from the next day", () => {
+    const newLoan = { ...loan, fecha_inicio: "2026-12-07", clientes: { created_at: new Date(2026, 11, 7, 12).toISOString() } };
+    const creationDay = computeDailyStatistics([newLoan], new Date(2026, 11, 7, 23, 59));
+    expect(creationDay.totalACobrar).toBe(0);
+    expect(creationDay.creditosPorCobrar).toBe(0);
+    expect(creationDay.clientesPorCobrar).toBe(0);
+    expect(creationDay.clientesNuevos).toBe(1);
+    const firstCollection = computeDailyStatistics([newLoan], new Date(2026, 11, 8, 0, 0));
+    expect(firstCollection.totalACobrar).toBe(60);
+    expect(firstCollection.creditosPorCobrar).toBe(1);
+    expect(firstCollection.clientesPorCobrar).toBe(1);
+  });
   it("cuenta visitas cero sin sumar recaudo ni créditos abonados", () => {
     const stats = computeDailyStatistics([{ ...loan, pagos: [{ monto: 0, created_at: timestamp }] }], now);
     expect(stats.creditosVisitados).toBe(1);
