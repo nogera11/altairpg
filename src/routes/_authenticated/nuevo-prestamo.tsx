@@ -42,6 +42,7 @@ function NuevoPrestamoPage() {
   const runReverseGeocode = useServerFn(reverseGeocodeCoords);
   const runScanCredential = useServerFn(escanearCredencial);
   const { cliente } = Route.useSearch();
+  const [clientSearch, setClientSearch] = useState("");
 
   const [clientMode, setClientMode] = useState<"new" | "existing">(cliente ? "existing" : "new");
   const [selectedClientId, setSelectedClientId] = useState(cliente ?? "");
@@ -376,6 +377,14 @@ function NuevoPrestamoPage() {
         ) : (
           <div className="space-y-1.5">
             <Label htmlFor="cliente-existente" className="text-sm font-semibold">Selecciona un cliente</Label>
+            <Input
+              type="search"
+              value={clientSearch}
+              onChange={(e) => setClientSearch(e.target.value)}
+              placeholder="Buscar por nombre o teléfono"
+              aria-label="Buscar cliente"
+              className="h-12 rounded-xl text-base"
+            />
             <select
               id="cliente-existente"
               value={selectedClientId}
@@ -384,7 +393,12 @@ function NuevoPrestamoPage() {
               required
             >
               <option value="">-- Elegir cliente --</option>
-              {clients.map((c) => (
+              {clients
+                .filter((c) => {
+                  const q = clientSearch.trim().toLowerCase();
+                  return !q || c.id === selectedClientId || `${c.nombre} ${c.telefono ?? ""}`.toLowerCase().includes(q);
+                })
+                .map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.nombre} {c.telefono ? `(${c.telefono})` : ""}
                 </option>
