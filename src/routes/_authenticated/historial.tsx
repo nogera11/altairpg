@@ -84,21 +84,56 @@ function formatDateTime(iso: string): string {
   }).format(new Date(iso));
 }
 
-function formatDay(iso: string): string {
+function formatDayShort(iso: string): string {
   return new Intl.DateTimeFormat("es-MX", {
     day: "2-digit",
     month: "short",
-    year: "numeric",
   }).format(new Date(iso));
 }
 
 function StatusBadge({ status }: { status: LoanStatus }) {
-  if (status === "liquidado") return <Badge variant="secondary">Liquidado</Badge>;
-  if (status === "atrasado") return <Badge variant="destructive">Atrasado</Badge>;
+  if (status === "liquidado")
+    return (
+      <Badge variant="secondary" className="h-5 shrink-0 px-1.5 text-[10px]">
+        Liquidado
+      </Badge>
+    );
+  if (status === "atrasado")
+    return (
+      <Badge variant="destructive" className="h-5 shrink-0 px-1.5 text-[10px]">
+        Atrasado
+      </Badge>
+    );
   return (
-    <Badge variant="outline" className="border-success/50 text-success">
+    <Badge
+      variant="outline"
+      className="h-5 shrink-0 border-success/50 px-1.5 text-[10px] text-success"
+    >
       Al corriente
     </Badge>
+  );
+}
+
+function MiniStat({
+  label,
+  value,
+  valueClass = "",
+}: {
+  label: string;
+  value: string;
+  valueClass?: string;
+}) {
+  return (
+    <div className="min-w-0 rounded-lg bg-muted/60 px-1 py-0 text-center">
+      <p className="truncate text-[9px] font-semibold leading-none text-muted-foreground">
+        {label}
+      </p>
+      <p
+        className={`mt-0.5 truncate text-[10px] font-bold leading-none tabular-nums text-foreground ${valueClass}`}
+      >
+        {value}
+      </p>
+    </div>
   );
 }
 
@@ -220,22 +255,24 @@ function HistorialPage() {
     );
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold tracking-tight text-foreground">
-        Historial de crédito
-      </h1>
-      <p className="text-sm text-muted-foreground">
-        {credits.length} {credits.length === 1 ? "crédito" : "créditos"} registrados
-      </p>
+    <div className="space-y-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <h1 className="text-lg font-bold tracking-tight text-foreground">
+          Historial de crédito
+        </h1>
+        <p className="text-xs font-medium text-muted-foreground">
+          {credits.length} {credits.length === 1 ? "crédito" : "créditos"}
+        </p>
+      </div>
 
       <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           placeholder="Buscar cliente"
           aria-label="Buscar cliente"
-          className="h-12 rounded-xl pl-11 text-base"
+          className="h-9 rounded-xl pl-9 text-sm"
         />
       </div>
 
@@ -246,26 +283,26 @@ function HistorialPage() {
             type="button"
             variant={filter === item.id ? "default" : "outline"}
             onClick={() => setFilter(item.id)}
-            className="h-11 rounded-xl px-4 font-semibold"
+            className="h-7 rounded-lg px-3 text-[11px] font-semibold"
           >
             {item.label}
           </Button>
         ))}
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5">
-        <div className="rounded-2xl border border-border bg-card p-4">
-          <p className="text-xs font-semibold text-muted-foreground">Pagado</p>
-          <p className="mt-1 text-xl font-bold tabular-nums text-success">
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-1.5">
+        <p className="text-[11px] font-semibold text-muted-foreground">
+          Pagado{" "}
+          <span className="font-bold tabular-nums text-success">
             {formatCurrency(totals.pagado)}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-border bg-card p-4">
-          <p className="text-xs font-semibold text-muted-foreground">Saldo</p>
-          <p className="mt-1 text-xl font-bold tabular-nums text-foreground">
+          </span>
+        </p>
+        <p className="text-[11px] font-semibold text-muted-foreground">
+          Saldo{" "}
+          <span className="font-bold tabular-nums text-foreground">
             {formatCurrency(totals.saldo)}
-          </p>
-        </div>
+          </span>
+        </p>
       </div>
 
       {isLoading ? (
@@ -292,109 +329,103 @@ function HistorialPage() {
           </p>
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           {visible.map((credit) => {
             const expanded = openIds.includes(credit.id);
             return (
               <article
                 key={credit.id}
-                className="rounded-2xl border border-border bg-card p-4"
+                className="rounded-xl border border-border bg-card p-1.5"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-lg font-bold text-foreground">
-                      {credit.clienteNombre}
-                    </p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      Crédito del {formatDay(credit.createdAt)}
-                    </p>
-                  </div>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="min-w-0 truncate text-sm font-bold text-foreground">
+                    {credit.clienteNombre}
+                  </p>
                   <StatusBadge status={credit.status} />
                 </div>
 
-                <div className="mt-3 grid grid-cols-2 gap-2.5">
-                  <div className="rounded-xl bg-muted/60 p-3">
-                    <p className="text-xs font-semibold text-muted-foreground">Monto</p>
-                    <p className="mt-0.5 text-base font-bold tabular-nums text-foreground">
-                      {formatCurrency(credit.monto)}
-                    </p>
-                  </div>
-                  <div className="rounded-xl bg-muted/60 p-3">
-                    <p className="text-xs font-semibold text-muted-foreground">Total</p>
-                    <p className="mt-0.5 text-base font-bold tabular-nums text-foreground">
-                      {formatCurrency(credit.total)}
-                    </p>
-                  </div>
-                  <div className="rounded-xl bg-muted/60 p-3">
-                    <p className="text-xs font-semibold text-muted-foreground">Pagado</p>
-                    <p className="mt-0.5 text-base font-bold tabular-nums text-success">
-                      {formatCurrency(credit.pagado)}
-                    </p>
-                  </div>
-                  <div className="rounded-xl bg-muted/60 p-3">
-                    <p className="text-xs font-semibold text-muted-foreground">Saldo</p>
-                    <p className="mt-0.5 text-base font-bold tabular-nums text-foreground">
-                      {formatCurrency(credit.saldo)}
-                    </p>
+                <div className="mt-1 grid grid-cols-4 gap-1">
+                  <MiniStat label="Monto" value={formatCurrency(credit.monto)} />
+                  <MiniStat label="Total" value={formatCurrency(credit.total)} />
+                  <MiniStat
+                    label="Pagado"
+                    value={formatCurrency(credit.pagado)}
+                    valueClass="text-success"
+                  />
+                  <MiniStat label="Saldo" value={formatCurrency(credit.saldo)} />
+                </div>
+
+                <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                  <p className="min-w-0 flex-1 truncate text-[10px] font-medium text-muted-foreground">
+                    {formatDayShort(credit.createdAt)} · Cuota{" "}
+                    {formatCurrency(credit.cuotaDiaria)} · {credit.plazoDias} días ·
+                    inicio {formatDayShort(credit.fechaInicio)}
+                    {credit.status === "atrasado"
+                      ? ` · ${credit.diasAtraso} ${credit.diasAtraso === 1 ? "día" : "días"} atraso`
+                      : ""}
+                  </p>
+                  <div className="flex shrink-0 items-center gap-1">
+                    {credit.saldo > 0 && permissions.registrar_abonos && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="h-5.5 gap-1 rounded-lg px-2 text-[10px] font-semibold"
+                        onClick={() => {
+                          setSelectedCredit(credit);
+                          amountInput.setAmount(String(Math.min(credit.cuotaDiaria, credit.saldo)));
+                        }}
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Abono
+                      </Button>
+                    )}
+                    {permissions.crear_prestamos && canRenewCredit(credit.status, credit.clienteId) && (
+                      <Button
+                        asChild
+                        size="sm"
+                        variant="outline"
+                        className="h-5.5 gap-1 rounded-lg px-2 text-[10px] font-semibold"
+                      >
+                        <Link to="/nuevo-prestamo" search={{ cliente: credit.clienteId }}>
+                          <Plus className="h-3.5 w-3.5" /> Préstamo
+                        </Link>
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => toggleAbonos(credit.id)}
+                      aria-expanded={expanded}
+                      className="h-7 gap-1 rounded-lg px-2 text-[11px] font-semibold"
+                    >
+                      <span>Abonos ({credit.pagos.length})</span>
+                      <ChevronDown
+                        className={
+                          expanded
+                            ? "h-3.5 w-3.5 rotate-180 transition-transform"
+                            : "h-3.5 w-3.5 transition-transform"
+                        }
+                      />
+                    </Button>
                   </div>
                 </div>
 
-                <p className="mt-3 text-xs font-medium text-muted-foreground">
-                  Cuota {formatCurrency(credit.cuotaDiaria)} · {credit.plazoDias} días ·
-                  inicio {formatDay(credit.fechaInicio)}
-                  {credit.status === "atrasado"
-                    ? ` · ${credit.diasAtraso} ${credit.diasAtraso === 1 ? "día" : "días"} de atraso`
-                    : ""}
-                </p>
-
-                {credit.saldo > 0 && permissions.registrar_abonos && (
-                  <Button type="button" className="mt-3 h-12 w-full gap-2 rounded-xl font-semibold"
-                    onClick={() => { setSelectedCredit(credit); amountInput.setAmount(String(Math.min(credit.cuotaDiaria, credit.saldo))); }}>
-                    <Plus className="h-5 w-5" /> Registrar abono
-                  </Button>
-                )}
-                {permissions.crear_prestamos && canRenewCredit(credit.status, credit.clienteId) && (
-                  <Button asChild className="mt-3 h-12 w-full gap-2 rounded-xl font-semibold">
-                    <Link to="/nuevo-prestamo" search={{ cliente: credit.clienteId }}>
-                      <Plus className="h-5 w-5" /> Nuevo préstamo
-                    </Link>
-                  </Button>
-                )}
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => toggleAbonos(credit.id)}
-                  aria-expanded={expanded}
-                  className="mt-3 h-11 w-full justify-between rounded-xl font-semibold"
-                >
-                  <span>
-                    Abonos ({credit.pagos.length})
-                  </span>
-                  <ChevronDown
-                    className={
-                      expanded
-                        ? "h-5 w-5 rotate-180 transition-transform"
-                        : "h-5 w-5 transition-transform"
-                    }
-                  />
-                </Button>
-
                 {expanded ? (
                   credit.pagos.length === 0 ? (
-                    <p className="mt-3 rounded-xl bg-muted/60 p-3 text-sm text-muted-foreground">
+                    <p className="mt-1 rounded-lg bg-muted/60 p-2 text-xs text-muted-foreground">
                       Este crédito aún no tiene abonos.
                     </p>
                   ) : (
-                    <ul className="mt-3 space-y-1.5">
+                    <ul className="mt-1 space-y-1">
                       {credit.pagos.map((payment) => (
                         <li
                           key={payment.id}
-                          className="flex items-center justify-between gap-3 rounded-xl bg-muted/60 px-3 py-2.5"
+                          className="flex items-center justify-between gap-3 rounded-lg bg-muted/60 px-2 py-1.5"
                         >
-                          <span className="text-sm text-muted-foreground">
+                          <span className="text-xs text-muted-foreground">
                             {formatDateTime(payment.createdAt)}
                           </span>
-                          <span className="shrink-0 text-sm font-bold tabular-nums text-foreground">
+                          <span className="shrink-0 text-xs font-bold tabular-nums text-foreground">
                             {payment.monto === 0
                               ? "Visita sin cobro"
                               : `+${formatCurrency(payment.monto)}`}
