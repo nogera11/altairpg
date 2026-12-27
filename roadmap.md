@@ -83,3 +83,9 @@
 - [x] Aplicar el mismo enlace en la ruta del día, el panel de administración y la ficha del cliente existente.
 - [x] Probar el número saneado y el enlace: 130 pruebas aprobadas y compilación correcta.
 - [ ] Comprobarlo en el teléfono del usuario: la sesión propia sigue sin poderse abrir desde aquí.
+
+# Capital de caja por ruta
+- [ ] Confirmar si se suma capital o se fija el total, y si el saldo continúa al día siguiente: pendiente de las respuestas del usuario.
+- [ ] Guardar movimientos de capital por ruta con fecha, autor y acceso restringido a administradores autorizados.
+- [ ] Permitir seleccionar la ruta y agregar capital desde Total caja actual; mantener al cobrador en modo de consulta.
+- [ ] Probar cálculo, permisos y guardado sin alterar los abonos ni los préstamos existentes.
