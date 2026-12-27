@@ -31,7 +31,7 @@ function SortableClientCard({ item, children }: { item: ClientItem; children: Re
       onTouchStart={(event) => { if (!isControl(event.target)) listeners?.["onTouchStart"]?.(event); }}
       onKeyDown={(event) => { if (event.target === event.currentTarget) listeners?.["onKeyDown"]?.(event); }}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`relative touch-pan-y space-y-4 rounded-2xl border border-border bg-card p-4 shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring ${isDragging ? "z-20 cursor-grabbing select-none shadow-lg ring-2 ring-primary" : "cursor-grab"}`}
+      className={`relative touch-pan-y space-y-1.5 rounded-xl border border-border bg-card p-2 shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring ${isDragging ? "z-20 cursor-grabbing select-none shadow-lg ring-2 ring-primary" : "cursor-grab"}`}
     >
       {children}
     </article>
@@ -66,7 +66,7 @@ export function SortableClientList<T extends ClientItem>({ items, onMove, childr
       }}
     >
       <SortableContext items={items.map((item) => item.id)} strategy={verticalListSortingStrategy}>
-        <div className="space-y-3">
+        <div className="space-y-2">
           {items.map((item) => <SortableClientCard key={item.id} item={item}>{children(item)}</SortableClientCard>)}
         </div>
       </SortableContext>

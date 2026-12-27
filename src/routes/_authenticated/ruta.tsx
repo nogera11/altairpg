@@ -417,7 +417,7 @@ function RutaDelDiaPage() {
   const isLoading = loadingRole || (canSelectRoute && loadingTeam) || loadingLoans;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">Ruta del día</h1>
@@ -484,7 +484,7 @@ function RutaDelDiaPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Buscar cliente por nombre..."
-          className="h-13 rounded-2xl bg-card pl-11 text-base shadow-xs"
+          className="h-10 rounded-xl bg-card pl-11 text-sm shadow-xs"
         />
       </div>
 
@@ -528,16 +528,16 @@ function RutaDelDiaPage() {
           {(item) => (
             <>
               <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <h2 className="truncate text-lg font-bold text-foreground">{item.clienteNombre}</h2>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                <div className="min-w-0 flex-1">
+                  <h2 className="truncate text-sm font-bold text-foreground">{item.clienteNombre}</h2>
+                  <div className="flex min-w-0 items-center gap-2 overflow-hidden text-[11px] text-muted-foreground">
                     {item.clienteTelefono && (
                       <PhoneLink telefono={item.clienteTelefono} />
                     )}
                     {item.clienteDireccion && (
-                      <span className="inline-flex items-center gap-1 truncate">
+                      <span title={item.clienteDireccion} className="inline-flex min-w-0 flex-1 items-center gap-1">
                         <MapPin className="h-3.5 w-3.5 shrink-0" />
-                        {item.clienteDireccion}
+                        <span className="truncate">{item.clienteDireccion}</span>
                       </span>
                     )}
                     {item.clienteLatitud !== null && item.clienteLongitud !== null && (
@@ -545,7 +545,7 @@ function RutaDelDiaPage() {
                         href={`https://www.google.com/maps?q=${item.clienteLatitud},${item.clienteLongitud}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-semibold text-primary underline underline-offset-2"
+                        className="inline-flex shrink-0 items-center gap-1 font-semibold text-primary underline underline-offset-2"
                       >
                         <MapPin className="h-3.5 w-3.5 shrink-0" />
                         Ver en mapa
@@ -575,16 +575,16 @@ function RutaDelDiaPage() {
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-3 rounded-xl bg-muted/70 p-3">
-                <div>
-                  <p className="text-xs font-semibold text-muted-foreground">Saldo restante</p>
-                  <p className="mt-0.5 text-xl font-bold tabular-nums text-foreground">
+              <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/70 px-2 py-1">
+                <div className="flex flex-wrap items-center justify-between gap-x-1">
+                  <p className="text-[10px] font-semibold text-muted-foreground">Saldo restante</p>
+                  <p className="text-sm font-bold tabular-nums text-foreground">
                     {formatCurrency(item.saldoRestante)}
                   </p>
                 </div>
-                <div>
-                  <p className="text-xs font-semibold text-muted-foreground">Cuota diaria</p>
-                  <p className="mt-0.5 text-xl font-bold tabular-nums text-primary">
+                <div className="flex flex-wrap items-center justify-between gap-x-1">
+                  <p className="text-[10px] font-semibold text-muted-foreground">Cuota diaria</p>
+                  <p className="text-sm font-bold tabular-nums text-primary">
                     {formatCurrency(item.cuotaDiaria)}
                   </p>
                 </div>
@@ -595,7 +595,7 @@ function RutaDelDiaPage() {
                   <Button
                     type="button"
                     onClick={() => openAbonoModal(item)}
-                    className="h-14 w-full rounded-xl bg-success text-base font-bold text-success-foreground hover:bg-success/90"
+                    className="h-8 w-full rounded-lg bg-success text-xs font-bold text-success-foreground hover:bg-success/90"
                   >
                     Registrar Abono
                   </Button>
@@ -604,9 +604,9 @@ function RutaDelDiaPage() {
                   type="button"
                   variant="outline"
                   onClick={() => openAiModal(item)}
-                  className="h-14 rounded-xl px-4 font-bold"
+                  className="h-8 rounded-lg px-2 text-xs font-bold"
                 >
-                  <MessageSquareText className="mr-1.5 h-5 w-5 text-primary" />
+                  <MessageSquareText className="mr-1 h-3.5 w-3.5 text-primary" />
                   Mensaje IA
                 </Button>
               </div>
