@@ -54,6 +54,34 @@ export type Database = {
         }
         Relationships: []
       }
+      aportes_capital: {
+        Row: {
+          creado_por: string
+          created_at: string
+          fecha: string
+          id: string
+          monto: number
+          ruta_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          creado_por?: string
+          created_at?: string
+          fecha: string
+          id?: string
+          monto: number
+          ruta_id: string
+        }
+        Update: {
+          creado_por?: string
+          created_at?: string
+          fecha?: string
+          id?: string
+          monto?: number
+          ruta_id?: string
+        }
+        Relationships: []
+      }
       clientes: {
         Row: {
           created_at: string
@@ -310,6 +338,15 @@ export type Database = {
       anular_registro: {
         Args: { _motivo: string; _registro_id: string; _tipo: string }
         Returns: string
+      }
+      consultar_caja_ruta: {
+        Args: {
+          _fecha: string
+          _fin: string
+          _inicio: string
+          _ruta_id: string
+        }
+        Returns: Json
       }
       has_role: {
         Args: {

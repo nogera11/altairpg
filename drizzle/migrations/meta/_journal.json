@@ -127,6 +127,13 @@
       "when": 1796408539530,
       "tag": "0017_route_admin_worker_permissions",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798353634663,
+      "tag": "0018_route_capital_continuous_cash",
+      "breakpoints": true
     }
   ]
 }

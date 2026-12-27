@@ -85,7 +85,8 @@
 - [ ] Comprobarlo en el teléfono del usuario: la sesión propia sigue sin poderse abrir desde aquí.
 
 # Capital de caja por ruta
-- [ ] Confirmar si se suma capital o se fija el total, y si el saldo continúa al día siguiente: pendiente de las respuestas del usuario.
+- [x] Sumar capital adicional y mantener saldo continuo en los días siguientes.
+- [ ] Calcular caja anterior y caja actual por ruta con capital, abonos y desembolsos acumulados.
 - [ ] Guardar movimientos de capital por ruta con fecha, autor y acceso restringido a administradores autorizados.
 - [ ] Permitir seleccionar la ruta y agregar capital desde Total caja actual; mantener al cobrador en modo de consulta.
 - [ ] Probar cálculo, permisos y guardado sin alterar los abonos ni los préstamos existentes.

@@ -1,0 +1,32 @@
+import { parseAmountText } from "@/lib/amounts";
+
+export function canAddRouteCapital(role: string | undefined) {
+  return role === "admin" || role === "admin_ruta";
+}
+
+export function validateCapitalAmount(value: string) {
+  const amount = parseAmountText(value);
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 999999999999.99) {
+    return { amount: 0, error: "Ingresa un capital mayor que cero y menor a un billón." };
+  }
+  return { amount, error: null };
+}
+
+export interface RouteCash {
+  capitalHoy: number;
+  abonosHoy: number;
+  desembolsosHoy: number;
+  cajaAnterior: number;
+  cajaActual: number;
+}
+
+export function readRouteCash(value: unknown): RouteCash {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("No se pudo cargar la caja.");
+  const row = value as Record<string, unknown>;
+  const amount = (key: string) => {
+    const n = Number(row[key]);
+    if (!Number.isFinite(n)) throw new Error("No se pudo cargar la caja.");
+    return n;
+  };
+  return { capitalHoy: amount("capitalHoy"), abonosHoy: amount("abonosHoy"), desembolsosHoy: amount("desembolsosHoy"), cajaAnterior: amount("cajaAnterior"), cajaActual: amount("cajaActual") };
+}

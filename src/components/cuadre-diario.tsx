@@ -1,6 +1,8 @@
 import { Printer } from "lucide-react";
 import { formatCurrency } from "@/lib/loans";
 import type { computeDailyStatistics } from "@/lib/daily-statistics";
+import type { RouteCash } from "@/lib/route-capital";
+import { Button } from "@/components/ui/button";
 
 type Props = {
   usuario: string;
@@ -8,6 +10,8 @@ type Props = {
   stats: ReturnType<typeof computeDailyStatistics> | undefined;
   ventasHoy: number;
   atrasos: number;
+  caja: RouteCash;
+  onAddCapital?: () => void;
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -21,11 +25,11 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
   );
 }
 
-export function CuadreDiario({ usuario, now, stats, ventasHoy, atrasos }: Props) {
+export function CuadreDiario({ usuario, now, stats, ventasHoy, atrasos, caja, onAddCapital }: Props) {
   const fecha = now ? `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}` : "—";
   const hora = now ? `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}` : "—";
-  const abonos = stats?.cobradoHoy ?? 0;
-  const movimientos = abonos - ventasHoy;
+  const abonos = caja.abonosHoy;
+  const movimientos = caja.capitalHoy + abonos - caja.desembolsosHoy;
   return (
     <div className="space-y-4">
       <div className="flex justify-end print:hidden">
@@ -42,12 +46,15 @@ export function CuadreDiario({ usuario, now, stats, ventasHoy, atrasos }: Props)
       <section className="rounded-3xl border border-border bg-card p-5 shadow-md">
         <Row label="Total a cobrar" value={formatCurrency(stats?.totalACobrar ?? 0)} />
         <Row label="Abonos" value={formatCurrency(abonos)} />
-        <Row label="Desembolsos" value={formatCurrency(ventasHoy)} />
+        <Row label="Desembolsos" value={formatCurrency(caja.desembolsosHoy)} />
+        <Row label="Capital agregado hoy" value={formatCurrency(caja.capitalHoy)} />
         <h2 className="py-3 text-center text-lg font-bold text-primary">Totales principales</h2>
         <Row label="Atrasos" value={formatCurrency(atrasos)} />
         <div className="mt-3 border-t border-border pt-2">
           <Row label="Total movimientos" value={formatCurrency(movimientos)} strong />
-          <Row label="Total caja actual" value={formatCurrency(movimientos)} strong />
+          <Row label="Caja anterior" value={formatCurrency(caja.cajaAnterior)} />
+          <Row label="Total caja actual" value={formatCurrency(caja.cajaActual)} strong />
+          {onAddCapital && <Button type="button" variant="outline" className="mt-2 w-full print:hidden" onClick={onAddCapital}>Agregar capital</Button>}
         </div>
       </section>
       <section className="rounded-3xl border border-border bg-card p-5 shadow-md">

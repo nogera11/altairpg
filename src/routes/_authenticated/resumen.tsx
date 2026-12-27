@@ -15,13 +15,15 @@ import { listTeamMembers } from "@/lib/admin.functions";
 import { summarizeCollections } from "@/lib/collection-summary";
 import { computeDailyStatistics } from "@/lib/daily-statistics";
 import { DailyStatistics } from "@/components/daily-statistics";
-import { CuadreDiario } from "@/components/cuadre-diario";
+import { RouteCash } from "@/components/route-cash";
+import { Label } from "@/components/ui/label";
 
-type ResumenSearch = { vista?: "resumen" | "cuadre" };
+type ResumenSearch = { vista?: "resumen" | "cuadre"; ruta?: string };
 
 export const Route = createFileRoute("/_authenticated/resumen")({
   validateSearch: (search: Record<string, unknown>): ResumenSearch => ({
     vista: search["vista"] === "cuadre" ? "cuadre" : "resumen",
+    ...(typeof search["ruta"] === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(search["ruta"]) ? { ruta: search["ruta"] } : {}),
   }),
   head: () => ({
     meta: [
@@ -49,6 +51,8 @@ function ResumenPage() {
   const { user } = Route.useRouteContext();
   const runListTeam = useServerFn(listTeamMembers);
   const view = Route.useSearch().vista ?? "resumen";
+  const selectedRoute = Route.useSearch().ruta;
+  const navigate = Route.useNavigate();
   const [tab, setTab] = useState<"pagos" | "atrasados">("pagos");
   const [day, setDay] = useState("");
   const [now, setNow] = useState<Date | null>(null);
@@ -84,22 +88,23 @@ function ResumenPage() {
     enabled: view === "cuadre" && (role === "admin" || role === "admin_ruta"),
     queryFn: () => runListTeam(),
   });
+  const isManager = role === "admin" || role === "admin_ruta";
+  const routeId = role === "cobrador" ? user.id : selectedRoute ?? null;
+  const validRoute = !selectedRoute || selectedRoute === user.id || team.some((worker) => worker.userId === selectedRoute && worker.role === "cobrador");
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["resumen-data", user.id, day],
-    enabled: Boolean(day),
+    queryKey: ["resumen-data", user.id, day, view === "cuadre" ? routeId : null],
+    enabled: Boolean(day) && Boolean(role) && (view !== "cuadre" || validRoute),
     queryFn: async () => {
+      let loansQuery = supabase.from("prestamos").select("id, cliente_id, monto, total, cuota_diaria, plazo_dias, fecha_inicio, clientes!inner(nombre, telefono, created_at, created_by), pagos(monto, created_at, cobrador_id)");
+      if (view === "cuadre" && routeId) loansQuery = loansQuery.eq("clientes.created_by", routeId);
       const [pagosRes, prestamosRes] = await Promise.all([
         supabase
           .from("pagos")
           .select("id, monto, created_at, prestamos(clientes(nombre))")
           .order("created_at", { ascending: false })
           .limit(100),
-        supabase
-          .from("prestamos")
-          .select(
-            "id, cliente_id, monto, total, cuota_diaria, plazo_dias, fecha_inicio, clientes(nombre, telefono, created_at), pagos(monto, created_at, cobrador_id)",
-          ),
+        loansQuery,
       ]);
 
       if (pagosRes.error) throw pagosRes.error;
@@ -186,6 +191,16 @@ function ResumenPage() {
       <h1 className="text-2xl font-bold tracking-tight text-foreground">
         {view === "cuadre" ? "Cuadre General" : "Resumen"}
       </h1>
+      {view === "cuadre" && isManager && <div className="space-y-2 print:hidden">
+        <Label htmlFor="cash-route">Ruta del cuadre</Label>
+        <select id="cash-route" className="h-11 w-full rounded-xl border border-input bg-card px-3" value={selectedRoute ?? ""}
+          onChange={(event) => { const ruta = event.target.value; void navigate({ search: { vista: "cuadre", ...(ruta ? { ruta } : {}) } }); }}>
+          <option value="">Todas las rutas autorizadas</option>
+          <option value={user.id}>Mi ruta</option>
+          {team.filter((worker) => worker.role === "cobrador" && worker.userId !== user.id).map((worker) => <option key={worker.userId} value={worker.userId}>{worker.username}</option>)}
+        </select>
+        {teamError && <div role="alert">No se pudieron cargar las rutas. <Button variant="outline" onClick={() => refetchTeam()}>Reintentar rutas</Button></div>}
+      </div>}
 
       {view !== "cuadre" && data && day && !isError && <DailyStatistics stats={data.dailyStats} day={day} />}
 
@@ -200,8 +215,13 @@ function ResumenPage() {
           <p className="text-destructive">No se pudo cargar el resumen.</p>
           <Button variant="outline" className="mt-3" onClick={() => refetch()}>Reintentar</Button>
         </div>
-      ) : view === "cuadre" ? (
-        <CuadreDiario
+      ) : view === "cuadre" && !validRoute ? <p role="alert">Selecciona una ruta de tu equipo.</p> : view === "cuadre" ? (
+        <RouteCash
+          viewerId={user.id}
+          role={role}
+          routeId={routeId}
+          day={day}
+          routeName={routeId === user.id ? "Mi ruta" : team.find((worker) => worker.userId === routeId)?.username ?? "Ruta"}
           usuario={usuarioNombre}
           now={now}
           stats={data?.dailyStats}
