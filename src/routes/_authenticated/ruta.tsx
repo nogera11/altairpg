@@ -268,6 +268,7 @@ function RutaDelDiaPage() {
       setRouteState(null);
       void queryClient.invalidateQueries({ queryKey: ["ruta-loans"] });
       void queryClient.invalidateQueries({ queryKey: ["resumen-data"] });
+      void queryClient.invalidateQueries({ queryKey: ["route-cash"] });
     },
     onError: () => {
       toast.error("No se pudo registrar el abono");

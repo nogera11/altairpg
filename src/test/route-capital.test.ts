@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canAddRouteCapital, readRouteCash, validateCapitalAmount } from "@/lib/route-capital";
+import { canAddRouteCapital, computeContinuousCash, readRouteCash, validateCapitalAmount } from "@/lib/route-capital";
 
 describe("Capital adicional por ruta", () => {
   it("permite administradores generales", () => expect(canAddRouteCapital("admin")).toBe(true));
@@ -15,4 +15,7 @@ describe("Capital adicional por ruta", () => {
     expect(readRouteCash({ capitalHoy: 100, abonosHoy: 30, desembolsosHoy: 10, cajaAnterior: 500, cajaActual: 620 }).cajaActual).toBe(620);
   });
   it("no muestra ceros inventados ante una respuesta incompleta", () => expect(() => readRouteCash({})).toThrow());
+  it("suma capital sin sustituir abonos ni desembolsos", () => expect(computeContinuousCash(500, 100, 30, 10)).toBe(620));
+  it("arrastra el saldo anterior en un día sin movimientos", () => expect(computeContinuousCash(620, 0, 0, 0)).toBe(620));
+  it("conserva decimales al incorporar capital", () => expect(computeContinuousCash(-100, 1500.5, 20.2, 50.1)).toBe(1370.6));
 });

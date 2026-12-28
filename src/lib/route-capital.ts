@@ -20,6 +20,10 @@ export interface RouteCash {
   cajaActual: number;
 }
 
+export function computeContinuousCash(cajaAnterior: number, capitalHoy: number, abonosHoy: number, desembolsosHoy: number) {
+  return Math.round((cajaAnterior + capitalHoy + abonosHoy - desembolsosHoy) * 100) / 100;
+}
+
 export function readRouteCash(value: unknown): RouteCash {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("No se pudo cargar la caja.");
   const row = value as Record<string, unknown>;
@@ -28,5 +32,7 @@ export function readRouteCash(value: unknown): RouteCash {
     if (!Number.isFinite(n)) throw new Error("No se pudo cargar la caja.");
     return n;
   };
-  return { capitalHoy: amount("capitalHoy"), abonosHoy: amount("abonosHoy"), desembolsosHoy: amount("desembolsosHoy"), cajaAnterior: amount("cajaAnterior"), cajaActual: amount("cajaActual") };
+  const cash = { capitalHoy: amount("capitalHoy"), abonosHoy: amount("abonosHoy"), desembolsosHoy: amount("desembolsosHoy"), cajaAnterior: amount("cajaAnterior"), cajaActual: amount("cajaActual") };
+  if (Math.abs(cash.cajaActual - computeContinuousCash(cash.cajaAnterior, cash.capitalHoy, cash.abonosHoy, cash.desembolsosHoy)) > 0.01) throw new Error("No se pudo verificar la caja.");
+  return cash;
 }

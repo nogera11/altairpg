@@ -86,7 +86,7 @@
 
 # Capital de caja por ruta
 - [x] Sumar capital adicional y mantener saldo continuo en los días siguientes.
-- [ ] Calcular caja anterior y caja actual por ruta con capital, abonos y desembolsos acumulados.
-- [ ] Guardar movimientos de capital por ruta con fecha, autor y acceso restringido a administradores autorizados.
-- [ ] Permitir seleccionar la ruta y agregar capital desde Total caja actual; mantener al cobrador en modo de consulta.
-- [ ] Probar cálculo, permisos y guardado sin alterar los abonos ni los préstamos existentes.
+- [x] Calcular caja anterior y caja actual por ruta con capital, abonos y desembolsos acumulados.
+- [x] Guardar movimientos de capital por ruta con fecha, autor y acceso restringido a administradores autorizados.
+- [x] Permitir seleccionar la ruta y agregar capital desde Total caja actual; mantener al cobrador en modo de consulta.
+- [x] Probar cálculo, permisos y guardado con cuenta temporal: aporte decimal persistente, continuidad al siguiente día y rechazos a cobrador/ruta ajena; retirar el aporte de prueba.
