@@ -1,4 +1,4 @@
-import { useState, type ComponentProps, type FormEvent } from "react";
+import { useState, type ComponentProps } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { CuadreDiario } from "@/components/cuadre-diario";
@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useAmountInput } from "@/hooks/use-amount-input";
 import { supabase } from "@/integrations/supabase/client";
-import { canAddRouteCapital, readRouteCash, validateCapitalAmount } from "@/lib/route-capital";
+import { canAddRouteCapital, capitalMovementAmount, readRouteCash, validateCapitalAmount } from "@/lib/route-capital";
 
 type Props = Omit<ComponentProps<typeof CuadreDiario>, "caja" | "onAddCapital"> & {
   viewerId: string; role: string | undefined; routeId: string | null; day: string; routeName: string;
@@ -30,39 +30,42 @@ export function RouteCash({ viewerId, role, routeId, day, routeName, ...props }:
     },
   });
   const save = useMutation({
-    mutationFn: async (amount: number) => {
+    mutationFn: async ({ amount, action }: { amount: number; action: "agregar" | "retirar" }) => {
       if (!canAddRouteCapital(role) || !routeId) throw new Error("Selecciona una ruta autorizada.");
-      const { error } = await supabase.from("aportes_capital").insert({ ruta_id: routeId, monto: amount, fecha: day, creado_por: viewerId });
+      const { error } = await supabase.from("aportes_capital").insert({ ruta_id: routeId, monto: capitalMovementAmount(amount, action), fecha: day, creado_por: viewerId });
       if (error) throw error;
     },
-    onSuccess: async () => {
+    onSuccess: async (_data, { action }) => {
       setOpen(false);
       amountInput.setAmount("");
       await queryClient.invalidateQueries({ queryKey: ["route-cash"] });
-      toast.success("Capital agregado a la ruta");
+      toast.success(action === "agregar" ? "Capital agregado a la ruta" : "Capital retirado de la ruta");
     },
-    onError: () => toast.error("No se pudo agregar el capital. Verifica tu permiso y conexión."),
+    onError: () => toast.error("No se pudo guardar el movimiento. Verifica tu permiso y conexión."),
   });
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
+  const submit = (action: "agregar" | "retirar") => {
     if (save.isPending) return;
     const result = validateCapitalAmount(amountInput.value);
     if (result.error) { toast.error(result.error); return; }
-    save.mutate(result.amount);
+    save.mutate({ amount: result.amount, action });
   };
   if (cash.isError) return <div role="alert" className="rounded-xl border border-border p-4">No se pudo cargar la caja. <Button variant="outline" onClick={() => cash.refetch()}>Reintentar</Button></div>;
   if (!cash.data) return <p role="status">Cargando caja...</p>;
   const allowed = canAddRouteCapital(role) && Boolean(routeId);
   return <>
     <CuadreDiario {...props} caja={cash.data} {...(allowed ? { onAddCapital: () => setOpen(true) } : {})} />
-    {canAddRouteCapital(role) && !routeId && <p className="text-sm text-muted-foreground">Selecciona una ruta para agregar capital.</p>}
+    {canAddRouteCapital(role) && !routeId && <p className="text-sm text-muted-foreground">Selecciona una ruta para editar capital.</p>}
     <Dialog open={open && allowed} onOpenChange={(value) => { if (!save.isPending) setOpen(value); }}>
       <DialogContent>
-        <DialogHeader><DialogTitle>Agregar capital</DialogTitle><DialogDescription>{routeName}. El aporte se suma a la caja y se conserva para los días siguientes.</DialogDescription></DialogHeader>
-        <form onSubmit={submit} className="space-y-4">
+        <DialogHeader><DialogTitle>Editar capital</DialogTitle><DialogDescription>{routeName}. Agregar suma el monto a la caja; retirar lo descuenta. El saldo se conserva para los días siguientes.</DialogDescription></DialogHeader>
+        <form onSubmit={(event) => event.preventDefault()} className="space-y-4">
           <Label htmlFor="capital-monto">Monto de capital</Label>
           <Input id="capital-monto" type="text" inputMode="decimal" required autoComplete="off" ref={amountInput.inputRef} value={amountInput.display} onChange={amountInput.onChange} disabled={save.isPending} />
-          <Button type="submit" className="w-full" disabled={save.isPending}>{save.isPending ? "Guardando capital..." : "Confirmar capital"}</Button>
+          <div className="grid grid-cols-2 gap-3">
+            <Button type="button" onClick={() => submit("agregar")} disabled={save.isPending}>Agregar</Button>
+            <Button type="button" variant="outline" onClick={() => submit("retirar")} disabled={save.isPending}>Retirar</Button>
+          </div>
+          {save.isPending && <p role="status" className="text-sm text-muted-foreground">Guardando movimiento...</p>}
         </form>
       </DialogContent>
     </Dialog>

@@ -85,6 +85,8 @@
 - [ ] Comprobarlo en el teléfono del usuario: la sesión propia sigue sin poderse abrir desde aquí.
 
 # Capital de caja por ruta
+- [x] Cambiar a Editar capital con campo de monto y botones Agregar y Retirar; probar guardado, recarga y bloqueo de retiros a cobrador con cuenta temporal, y eliminar movimientos de prueba.
+- [x] Corregir el ingreso de montos de préstamo mayores a 1.000; comprobar escritura de 1.250.000,50 en pantalla móvil y pruebas de miles y centavos.
 - [x] Sumar capital adicional y mantener saldo continuo en los días siguientes.
 - [x] Calcular caja anterior y caja actual por ruta con capital, abonos y desembolsos acumulados.
 - [x] Guardar movimientos de capital por ruta con fecha, autor y acceso restringido a administradores autorizados.

@@ -134,6 +134,13 @@
       "when": 1798353634663,
       "tag": "0018_route_capital_continuous_cash",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798563711813,
+      "tag": "0019_route_capital_withdrawals",
+      "breakpoints": true
     }
   ]
 }

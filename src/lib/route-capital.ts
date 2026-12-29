@@ -12,6 +12,11 @@ export function validateCapitalAmount(value: string) {
   return { amount, error: null };
 }
 
+export function capitalMovementAmount(amount: number, action: "agregar" | "retirar") {
+  if (!Number.isFinite(amount) || amount <= 0) throw new Error("Ingresa un monto mayor que cero.");
+  return action === "retirar" ? -amount : amount;
+}
+
 export interface RouteCash {
   capitalHoy: number;
   abonosHoy: number;

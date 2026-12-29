@@ -74,6 +74,13 @@ export function canonicalizeAmountText(value: string, previous = ""): string {
   const digitCount = (text: string) => text.replace(/\D/g, "").length;
   const previousHadDecimal = /[.,]\d?$/.test(previous) || /[.,]\d/.test(previous);
 
+  // Reuse the known whole-number state: its displayed dots are grouping,
+  // even while the next keystroke temporarily leaves four digits after a dot.
+  const previousSeparators = formatAmountWithThousands(previous).replace(/\d/g, "");
+  if (previous && !previousHadDecimal && cleaned.replace(/\d/g, "") === previousSeparators) {
+    return cleaned.replace(/\D/g, "");
+  }
+
   if (digitCount(cleaned) < digitCount(previous) && !previousHadDecimal) {
     return cleaned.replace(/\D/g, "");
   }

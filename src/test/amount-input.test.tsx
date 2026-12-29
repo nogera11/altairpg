@@ -33,6 +33,20 @@ function clearAndType(text: string) {
 }
 
 describe("useAmountInput", () => {
+  it("permite seguir escribiendo montos mayores a 1.000 sin perder dígitos", () => {
+    render(<AmountField />);
+    clearAndType("1000000");
+    expect(getField().value).toBe("1.000.000");
+    expect(screen.getByTestId("raw").textContent).toBe("1000000");
+  });
+
+  it("permite montos grandes con centavos", () => {
+    render(<AmountField />);
+    clearAndType("1250000,50");
+    expect(getField().value).toBe("1.250.000,50");
+    expect(screen.getByTestId("raw").textContent).toBe("1250000,50");
+  });
+
   it("muestra un punto por cada mil al escribir", () => {
     render(<AmountField />);
     expect(getField().value).toBe("1.000");

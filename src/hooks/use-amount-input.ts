@@ -16,12 +16,13 @@ export function useAmountInput(initial = "") {
   const [value, setValue] = useState(() => sanitizeAmountText(initial));
   const inputRef = useRef<HTMLInputElement>(null);
   const caretDigits = useRef<number | null>(null);
+  const caretAtEnd = useRef(false);
 
   useEffect(() => {
     if (caretDigits.current === null) return;
     const input = inputRef.current;
     if (input) {
-      const position = caretAfterDigits(input.value, caretDigits.current);
+      const position = caretAtEnd.current ? input.value.length : caretAfterDigits(input.value, caretDigits.current);
       input.setSelectionRange(position, position);
     }
     caretDigits.current = null;
@@ -31,6 +32,7 @@ export function useAmountInput(initial = "") {
     const input = event.currentTarget;
     const typed = input.value;
     const caret = input.selectionStart ?? typed.length;
+    caretAtEnd.current = caret === typed.length;
     caretDigits.current = countDigitsBeforeCaret(typed, caret);
     setValue((previous) => canonicalizeAmountText(typed, previous));
   }, []);

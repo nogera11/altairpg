@@ -47,14 +47,14 @@ export function CuadreDiario({ usuario, now, stats, ventasHoy, atrasos, caja, on
         <Row label="Total a cobrar" value={formatCurrency(stats?.totalACobrar ?? 0)} />
         <Row label="Abonos" value={formatCurrency(abonos)} />
         <Row label="Desembolsos" value={formatCurrency(caja.desembolsosHoy)} />
-        <Row label="Capital agregado hoy" value={formatCurrency(caja.capitalHoy)} />
+        <Row label="Capital neto hoy" value={formatCurrency(caja.capitalHoy)} />
         <h2 className="py-3 text-center text-lg font-bold text-primary">Totales principales</h2>
         <Row label="Atrasos" value={formatCurrency(atrasos)} />
         <div className="mt-3 border-t border-border pt-2">
           <Row label="Total movimientos" value={formatCurrency(movimientos)} strong />
           <Row label="Caja anterior" value={formatCurrency(caja.cajaAnterior)} />
           <Row label="Total caja actual" value={formatCurrency(caja.cajaActual)} strong />
-          {onAddCapital && <Button type="button" variant="outline" className="mt-2 w-full print:hidden" onClick={onAddCapital}>Agregar capital</Button>}
+          {onAddCapital && <Button type="button" variant="outline" className="mt-2 w-full print:hidden" onClick={onAddCapital}>Editar capital</Button>}
         </div>
       </section>
       <section className="rounded-3xl border border-border bg-card p-5 shadow-md">
