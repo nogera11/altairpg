@@ -26,7 +26,10 @@ import { optimizeCollectionRoute } from "@/lib/route-optimizer.functions";
 import { listTeamMembers } from "@/lib/admin.functions";
 import { pendingRouteLoans, resolveRouteWorker } from "@/lib/route-scope";
 import { moveRouteItem, orderRouteItems, readStoredRouteOrders, storeRouteOrder } from "@/lib/route-order";
-import { parseAmountText } from "@/lib/amounts";
+import { validatePaymentAmount } from "@/lib/payment-input";
+import { savePaymentWithReceipt, refreshPaymentViews } from "@/lib/payment-save";
+import { type PaymentReceipt } from "@/lib/payment-receipt";
+import { PaymentReceiptDialog } from "@/components/payment-receipt";
 import { useAmountInput } from "@/hooks/use-amount-input";
 import { useWorkerPermissions } from "@/hooks/use-worker-permissions";
 import { SortableClientList } from "@/components/sortable-client-list";
@@ -140,6 +143,7 @@ function RutaDelDiaPage() {
   const runOptimizeRoute = useServerFn(optimizeCollectionRoute);
   const [search, setSearch] = useState("");
   const [selectedLoan, setSelectedLoan] = useState<RutaLoanItem | null>(null);
+  const [receipt, setReceipt] = useState<PaymentReceipt | null>(null);
   const abonoInput = useAmountInput();
   const [aiLoan, setAiLoan] = useState<RutaLoanItem | null>(null);
   const [situacion, setSituacion] = useState("");
@@ -252,23 +256,18 @@ function RutaDelDiaPage() {
   });
 
   const registerPayment = useMutation({
-    mutationFn: async ({ prestamoId, monto }: { prestamoId: string; clienteId: string; monto: number }) => {
-      const { error } = await supabase.from("pagos").insert({
-        prestamo_id: prestamoId,
-        monto,
-      });
-      if (error) throw error;
-    },
-    onSuccess: (_data, payment) => {
+    mutationFn: ({ loan, monto }: { loan: RutaLoanItem; monto: number }) =>
+      savePaymentWithReceipt(loan.id, monto, loan),
+    onSuccess: (result, payment) => {
+      setReceipt(result.receipt);
+      if (result.receiptUnavailable) toast.warning("El abono está guardado. Reabre el historial para obtener su comprobante.");
       toast.success("Abono registrado correctamente");
       setSelectedLoan(null);
       abonoInput.setAmount("");
       queryClient.setQueryData<RutaLoanItem[]>(["ruta-loans", user.id, workerId, routeDay],
-        (items) => items?.filter((item) => item.clienteId !== payment.clienteId));
+        (items) => items?.filter((item) => item.clienteId !== payment.loan.clienteId));
       setRouteState(null);
-      void queryClient.invalidateQueries({ queryKey: ["ruta-loans"] });
-      void queryClient.invalidateQueries({ queryKey: ["resumen-data"] });
-      void queryClient.invalidateQueries({ queryKey: ["route-cash"] });
+      void refreshPaymentViews(queryClient);
     },
     onError: () => {
       toast.error("No se pudo registrar el abono");
@@ -397,17 +396,10 @@ function RutaDelDiaPage() {
       toast.error("Tu administrador de ruta retiró el permiso para registrar abonos.");
       return;
     }
-    if (!selectedLoan) return;
-    const monto = parseAmountText(abonoInput.value);
-    if (Number.isNaN(monto) || monto < 0) {
-      toast.error("Ingresa un monto de cero o mayor");
-      return;
-    }
-    if (monto > selectedLoan.saldoRestante + 0.01) {
-      toast.error("El abono no puede superar el saldo restante");
-      return;
-    }
-    registerPayment.mutate({ prestamoId: selectedLoan.id, clienteId: selectedLoan.clienteId, monto });
+    if (!selectedLoan || registerPayment.isPending) return;
+    const result = validatePaymentAmount(abonoInput.value, selectedLoan.saldoRestante);
+    if (result.error) { toast.error(result.error); return; }
+    registerPayment.mutate({ loan: selectedLoan, monto: result.amount });
   }
 
   const term = search.trim().toLowerCase();
@@ -616,6 +608,7 @@ function RutaDelDiaPage() {
         </SortableClientList>
       )}
 
+      <PaymentReceiptDialog receipt={receipt} onClose={() => setReceipt(null)} />
       <Dialog open={permissions.registrar_abonos && Boolean(selectedLoan)} onOpenChange={(open) => !open && setSelectedLoan(null)}>
         <DialogContent className="max-w-[calc(100vw-2rem)] rounded-2xl sm:max-w-md">
           <DialogHeader>

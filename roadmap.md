@@ -92,3 +92,8 @@
 - [x] Guardar movimientos de capital por ruta con fecha, autor y acceso restringido a administradores autorizados.
 - [x] Permitir seleccionar la ruta y agregar capital desde Total caja actual; mantener al cobrador en modo de consulta.
 - [x] Probar cálculo, permisos y guardado con cuenta temporal: aporte decimal persistente, continuidad al siguiente día y rechazos a cobrador/ruta ajena; retirar el aporte de prueba.
+
+# Comprobantes de abono por WhatsApp
+- [ ] Ofrecer comprobante después de guardar en Ruta e Historial y permitir reenviar abonos positivos del Historial.
+- [ ] Validar teléfonos, aplicar +52 a números locales y calcular saldo y cuotas al momento del abono.
+- [ ] Probar reglas, confirmación y enlace sin enviar mensajes ni modificar la cartera real.

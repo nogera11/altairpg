@@ -7,6 +7,9 @@ import { toast } from "sonner";
 import { useAmountInput } from "@/hooks/use-amount-input";
 import { useWorkerPermissions } from "@/hooks/use-worker-permissions";
 import { validatePaymentAmount } from "@/lib/payment-input";
+import { savePaymentWithReceipt, refreshPaymentViews } from "@/lib/payment-save";
+import { createPaymentReceipt, type PaymentReceipt } from "@/lib/payment-receipt";
+import { PaymentReceiptDialog, ReceiptWhatsAppButton } from "@/components/payment-receipt";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
@@ -145,19 +148,18 @@ function HistorialPage() {
   const [openIds, setOpenIds] = useState<string[]>([]);
   const queryClient = useQueryClient();
   const [selectedCredit, setSelectedCredit] = useState<CreditRow | null>(null);
+  const [receipt, setReceipt] = useState<PaymentReceipt | null>(null);
   const amountInput = useAmountInput();
   const registerPayment = useMutation({
-    mutationFn: async ({ id, amount }: { id: string; amount: number }) => {
-      const { error } = await supabase.from("pagos").insert({ prestamo_id: id, monto: amount });
-      if (error) throw error;
-    },
-    onSuccess: async () => {
+    mutationFn: ({ credit, amount }: { credit: CreditRow; amount: number }) =>
+      savePaymentWithReceipt(credit.id, amount, credit),
+    onSuccess: async (result) => {
       setSelectedCredit(null);
       amountInput.setAmount("");
       toast.success("Abono registrado correctamente");
-      await Promise.all(["historial-creditos", "ruta-loans", "resumen-data", "route-cash", "existing-client-details", "admin-worker-portfolio", "anulaciones"].map((key) =>
-        queryClient.invalidateQueries({ queryKey: [key] }),
-      ));
+      setReceipt(result.receipt);
+      if (result.receiptUnavailable) toast.warning("El abono está guardado. Reabre el historial para obtener su comprobante.");
+      await refreshPaymentViews(queryClient);
     },
     onError: () => toast.error("No se pudo registrar el abono"),
   });
@@ -170,7 +172,7 @@ function HistorialPage() {
     if (!selectedCredit || registerPayment.isPending) return;
     const result = validatePaymentAmount(amountInput.value, selectedCredit.saldo);
     if (result.error) { toast.error(result.error); return; }
-    registerPayment.mutate({ id: selectedCredit.id, amount: result.amount });
+    registerPayment.mutate({ credit: selectedCredit, amount: result.amount });
   }
 
   const { data, isLoading, isError, refetch } = useQuery({
@@ -417,7 +419,9 @@ function HistorialPage() {
                     </p>
                   ) : (
                     <ul className="mt-1 space-y-1">
-                      {credit.pagos.map((payment) => (
+                      {credit.pagos.map((payment) => {
+                        const savedReceipt = createPaymentReceipt(credit, credit.total, credit.cuotaDiaria, credit.pagos, payment.id);
+                        return (
                         <li
                           key={payment.id}
                           className="flex items-center justify-between gap-3 rounded-lg bg-muted/60 px-2 py-1.5"
@@ -425,13 +429,16 @@ function HistorialPage() {
                           <span className="text-xs text-muted-foreground">
                             {formatDateTime(payment.createdAt)}
                           </span>
-                          <span className="shrink-0 text-xs font-bold tabular-nums text-foreground">
+                          <div className="flex shrink-0 flex-col items-end gap-1">
+                          <span className="text-xs font-bold tabular-nums text-foreground">
                             {payment.monto === 0
                               ? "Visita sin cobro"
                               : `+${formatCurrency(payment.monto)}`}
                           </span>
+                          {savedReceipt && <ReceiptWhatsAppButton receipt={savedReceipt} compact />}
+                          </div>
                         </li>
-                      ))}
+                      ); })}
                     </ul>
                   )
                 ) : null}
@@ -440,6 +447,7 @@ function HistorialPage() {
           })}
         </div>
       )}
+      <PaymentReceiptDialog receipt={receipt} onClose={() => setReceipt(null)} />
       <Dialog open={permissions.registrar_abonos && Boolean(selectedCredit)} onOpenChange={(open) => { if (!open && !registerPayment.isPending) setSelectedCredit(null); }}>
         <DialogContent className="max-w-[calc(100vw-2rem)] sm:max-w-md">
           <DialogHeader>
