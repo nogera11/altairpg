@@ -53,14 +53,12 @@ export function computeLoanProgress(
   const todayKey = getLocalDateKey(now);
   let totalPagado = 0;
   let pagadoHoy = 0;
-  let visitaSinCobroHoy = false;
 
   for (const p of pagos) {
     const monto = Number(p.monto) || 0;
     totalPagado += monto;
     if (getLocalDateKey(new Date(p.created_at)) === todayKey) {
       pagadoHoy += monto;
-      if (monto === 0) visitaSinCobroHoy = true;
     }
   }
 
@@ -73,16 +71,25 @@ export function computeLoanProgress(
     startParts[2] ?? now.getDate(),
   );
   const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const diffDays = Math.floor((todayMidnight.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+  const diffDays = Math.floor(
+    (Date.UTC(todayMidnight.getFullYear(), todayMidnight.getMonth(), todayMidnight.getDate()) -
+      Date.UTC(startDate.getFullYear(), startDate.getMonth(), startDate.getDate())) /
+      (1000 * 60 * 60 * 24),
+  );
   const diasTranscurridos = Math.max(0, Math.min(loan.plazo_dias, diffDays));
 
-  // Expected amount up to yesterday/today based on elapsed days
+  // Today's installment is pending; only installments through yesterday can be overdue.
   const esperadoHastaHoy = Math.min(
     Number(loan.total),
     Math.round(diasTranscurridos * Number(loan.cuota_diaria) * 100) / 100,
   );
-  const deficit = Math.max(0, esperadoHastaHoy - totalPagado);
-  const estaAtrasado = saldoRestante > 0 && (deficit > 0.01 || (visitaSinCobroHoy && pagadoHoy === 0));
+  const diasVencidos = Math.max(0, Math.min(loan.plazo_dias, diffDays - 1));
+  const esperadoHastaAyer = Math.min(
+    Number(loan.total),
+    Math.round(diasVencidos * Number(loan.cuota_diaria) * 100) / 100,
+  );
+  const deficit = Math.max(0, esperadoHastaAyer - totalPagado);
+  const estaAtrasado = saldoRestante > 0 && deficit > 0.01;
   const diasAtraso =
     estaAtrasado ? Math.max(1, loan.cuota_diaria > 0 ? Math.ceil(deficit / loan.cuota_diaria) : 0) : 0;
 

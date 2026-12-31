@@ -20,7 +20,7 @@
 
 # Abono de cero
 - [x] Permitir guardar cero y conservar el rechazo de montos negativos.
-- [x] Marcar como atrasado cuando hay visita sin cobro hoy, sin cambiar el saldo.
+- [x] Conservar la visita sin cobro sin cambiar el saldo; la cuota de hoy queda pendiente y su atraso empieza mañana.
 - [x] Ejecutar las pruebas de cálculo (9 aprobadas) y comprobar la restricción de montos; compilación correcta.
 - [ ] Verificar el registro en pantalla: bloqueado por rechazo de la cuenta temporal de prueba.
 
@@ -97,3 +97,9 @@
 - [ ] Ofrecer comprobante después de guardar en Ruta e Historial y permitir reenviar abonos positivos del Historial.
 - [ ] Validar teléfonos, aplicar +52 a números locales y calcular saldo y cuotas al momento del abono.
 - [ ] Probar reglas, confirmación y enlace sin enviar mensajes ni modificar la cartera real.
+
+# Cuota de hoy pendiente
+- [x] Calcular el atraso únicamente con cuotas vencidas hasta ayer en el cálculo compartido de Ruta, Historial, Resumen y cartera.
+- [x] Conservar el registro y la ocultación diaria por visitas de $0 sin adelantar el atraso.
+- [x] Compilación correcta; sin agregar ni ejecutar pruebas automatizadas por preferencia del usuario.
+- [ ] Confirmar el primer cobro en la pantalla del usuario: pendiente de su sesión autorizada.
