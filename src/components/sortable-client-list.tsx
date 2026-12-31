@@ -14,7 +14,7 @@ interface ClientItem {
 }
 
 function isControl(target: EventTarget | null) {
-  return target instanceof Element && Boolean(target.closest("button, a, input, textarea, select, [role=button]"));
+  return target instanceof Element && Boolean(target.closest("button, a, input, textarea, select, [role=button], [data-no-card-drag]"));
 }
 
 function SortableClientCard({ item, children }: { item: ClientItem; children: ReactNode }) {

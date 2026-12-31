@@ -33,6 +33,7 @@ import { PaymentReceiptDialog } from "@/components/payment-receipt";
 import { useAmountInput } from "@/hooks/use-amount-input";
 import { useWorkerPermissions } from "@/hooks/use-worker-permissions";
 import { SortableClientList } from "@/components/sortable-client-list";
+import { DailyPaymentSquares } from "@/components/daily-payment-squares";
 import { CollectionMenu } from "@/components/collection-menu";
 import { PhoneLink } from "@/components/phone-link";
 import { computeLoanProgress, formatCurrency, getLocalDateKey } from "@/lib/loans";
@@ -80,6 +81,9 @@ interface RutaLoanItem {
   clienteLatitud: number | null;
   clienteLongitud: number | null;
   cuotaDiaria: number;
+  fechaInicio: string;
+  plazoDias: number;
+  pagos: { monto: number; created_at: string }[];
   saldoRestante: number;
   pagadoHoy: number;
   estaAtrasado: boolean;
@@ -243,6 +247,9 @@ function RutaDelDiaPage() {
           clienteLatitud: cliente.latitud,
           clienteLongitud: cliente.longitud,
           cuotaDiaria: Number(row.cuota_diaria),
+          fechaInicio: row.fecha_inicio,
+          plazoDias: row.plazo_dias,
+          pagos: (row.pagos ?? []).map((payment) => ({ monto: Number(payment.monto), created_at: payment.created_at })),
           saldoRestante: progress.saldoRestante,
           pagadoHoy: progress.pagadoHoy,
           estaAtrasado: progress.estaAtrasado,
@@ -582,6 +589,8 @@ function RutaDelDiaPage() {
                   </p>
                 </div>
               </div>
+
+              <DailyPaymentSquares fechaInicio={item.fechaInicio} plazoDias={item.plazoDias} pagos={item.pagos} today={routeDay} />
 
               <div className={permissions.registrar_abonos ? "grid grid-cols-[1fr_auto] gap-2" : "grid grid-cols-1"}>
                 {permissions.registrar_abonos && (

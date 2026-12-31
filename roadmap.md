@@ -1,3 +1,9 @@
+# Cuadros diarios en Ruta
+- [x] Mostrar un cuadro por día del crédito debajo del monto, con verde para abonos positivos, rojo para cero o vencidos sin pago y gris para pendientes.
+- [x] Usar los pagos existentes y conservar saldos, atraso, ocultación diaria y reordenamiento; mantener una línea compacta desplazable.
+- [x] Compilación correcta, sin agregar ni ejecutar pruebas automatizadas.
+- [ ] Confirmar cuatro tarjetas visibles en el teléfono del usuario: requiere su sesión autorizada.
+
 # Cuadre General
 - [x] Iniciar el cobro de préstamos nuevos al siguiente día local en Ruta y metas de Resumen, conservando el desembolso del día de creación.
 - [x] Probar el primer cobro, las metas y el saldo al cambiar el día, incluyendo el cambio de año.
