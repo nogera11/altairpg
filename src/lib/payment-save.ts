@@ -11,12 +11,12 @@ export async function savePaymentWithReceipt(prestamoId: string, monto: number,
   // The payment is saved. A later receipt failure must not cause a duplicate insert.
   try {
     const { data: loan, error: readError } = await supabase.from("prestamos")
-      .select("total, cuota_diaria, pagos(id, monto, created_at)").eq("id", prestamoId).single();
+      .select("total, cuota_diaria, fecha_inicio, pagos(id, monto, created_at)").eq("id", prestamoId).single();
     if (readError || !loan) return { receipt: null, receiptUnavailable: true };
     const payments = (loan.pagos ?? []).filter((item) => item.id !== payment.id)
       .map((item) => ({ id: item.id, monto: Number(item.monto), createdAt: item.created_at }));
     payments.push({ id: payment.id, monto: Number(payment.monto), createdAt: payment.created_at });
-    const receipt = createPaymentReceipt(client, Number(loan.total), Number(loan.cuota_diaria), payments, payment.id);
+    const receipt = createPaymentReceipt({ ...client, fechaInicio: loan.fecha_inicio }, Number(loan.total), Number(loan.cuota_diaria), payments, payment.id);
     return { receipt, receiptUnavailable: !receipt };
   } catch { return { receipt: null, receiptUnavailable: true }; }
 }

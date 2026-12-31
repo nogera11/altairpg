@@ -2,7 +2,7 @@ import { formatCurrency } from "@/lib/loans";
 
 export interface ReceiptPayment { id: string; monto: number; createdAt: string }
 export interface PaymentReceipt {
-  clienteNombre: string; clienteTelefono: string; monto: number; createdAt: string; saldo: number; cuotasRestantes: number;
+  clienteNombre: string; clienteTelefono: string; fechaInicio?: string; monto: number; createdAt: string; saldo: number; cuotasRestantes: number;
 }
 
 export function whatsappNumber(phone: string | null | undefined): string | null {
@@ -17,7 +17,7 @@ export function whatsappNumber(phone: string | null | undefined): string | null 
 }
 
 /** Replay saved payments; resending an old receipt uses its historical balance. */
-export function createPaymentReceipt(client: { clienteNombre: string; clienteTelefono: string },
+export function createPaymentReceipt(client: { clienteNombre: string; clienteTelefono: string; fechaInicio?: string },
   total: number, cuota: number, payments: ReceiptPayment[], paymentId: string): PaymentReceipt | null {
   const ordered = [...payments].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime() || a.id.localeCompare(b.id));
   const index = ordered.findIndex((payment) => payment.id === paymentId);
@@ -35,9 +35,13 @@ export function receiptText(receipt: PaymentReceipt): string {
   const date = new Intl.DateTimeFormat("es-MX", {
     year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
   }).format(new Date(receipt.createdAt));
-  return ["PRESTAMO", "Comprobante de abono", `Cliente: ${receipt.clienteNombre}`, `Fecha y hora: ${date}`,
-    `Monto abonado: ${formatCurrency(receipt.monto)}`, `Saldo restante: ${formatCurrency(receipt.saldo)}`,
-    `Cuotas restantes: ${receipt.cuotasRestantes}`].join("\n");
+  const inicio = receipt.fechaInicio ? new Date(`${receipt.fechaInicio}T00:00:00`) : null;
+  const fechaInicio = inicio && Number.isFinite(inicio.getTime())
+    ? new Intl.DateTimeFormat("es-MX", { year: "numeric", month: "2-digit", day: "2-digit" }).format(inicio)
+    : "No disponible";
+  return ["ALTAiR", "Comprobante de abono", `Cliente: ${receipt.clienteNombre}`,
+    `Fecha de inicio del crédito: ${fechaInicio}`, `Fecha y hora del abono: ${date}`,
+    `Monto abonado: ${formatCurrency(receipt.monto)}`, `Saldo restante: ${formatCurrency(receipt.saldo)}`].join("\n");
 }
 
 export function receiptWhatsappHref(receipt: PaymentReceipt): string | null {
