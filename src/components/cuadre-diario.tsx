@@ -47,7 +47,8 @@ export function CuadreDiario({ usuario, now, stats, ventasHoy, atrasos, caja, on
         <Row label="Total a cobrar" value={formatCurrency(stats?.totalACobrar ?? 0)} />
         <Row label="Abonos" value={formatCurrency(abonos)} />
         <Row label="Desembolsos" value={formatCurrency(caja.desembolsosHoy)} />
-        <Row label="Capital neto hoy" value={formatCurrency(caja.capitalHoy)} />
+        <Row label="Ingreso" value={formatCurrency(caja.ingresosHoy)} />
+        <Row label="Retiro" value={formatCurrency(caja.retirosHoy)} />
         <h2 className="py-3 text-center text-lg font-bold text-primary">Totales principales</h2>
         <Row label="Atrasos" value={formatCurrency(atrasos)} />
         <div className="mt-3 border-t border-border pt-2">

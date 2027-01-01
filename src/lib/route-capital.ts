@@ -18,6 +18,8 @@ export function capitalMovementAmount(amount: number, action: "agregar" | "retir
 }
 
 export interface RouteCash {
+  ingresosHoy: number;
+  retirosHoy: number;
   capitalHoy: number;
   abonosHoy: number;
   desembolsosHoy: number;
@@ -37,7 +39,7 @@ export function readRouteCash(value: unknown): RouteCash {
     if (!Number.isFinite(n)) throw new Error("No se pudo cargar la caja.");
     return n;
   };
-  const cash = { capitalHoy: amount("capitalHoy"), abonosHoy: amount("abonosHoy"), desembolsosHoy: amount("desembolsosHoy"), cajaAnterior: amount("cajaAnterior"), cajaActual: amount("cajaActual") };
+  const cash = { ingresosHoy: amount("ingresosHoy"), retirosHoy: amount("retirosHoy"), capitalHoy: amount("capitalHoy"), abonosHoy: amount("abonosHoy"), desembolsosHoy: amount("desembolsosHoy"), cajaAnterior: amount("cajaAnterior"), cajaActual: amount("cajaActual") };
   if (Math.abs(cash.cajaActual - computeContinuousCash(cash.cajaAnterior, cash.capitalHoy, cash.abonosHoy, cash.desembolsosHoy)) > 0.01) throw new Error("No se pudo verificar la caja.");
   return cash;
 }

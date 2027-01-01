@@ -141,6 +141,13 @@
       "when": 1798563711813,
       "tag": "0019_route_capital_withdrawals",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798783440816,
+      "tag": "0020_daily_capital_income_withdrawal_totals",
+      "breakpoints": true
     }
   ]
 }
