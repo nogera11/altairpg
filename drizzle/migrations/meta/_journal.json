@@ -148,6 +148,13 @@
       "when": 1798783440816,
       "tag": "0020_daily_capital_income_withdrawal_totals",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798784241699,
+      "tag": "0021_authorized_daily_cash_history",
+      "breakpoints": true
     }
   ]
 }

@@ -216,6 +216,7 @@ function NuevoPrestamoPage() {
       void queryClient.invalidateQueries({ queryKey: ["clientes-list"] });
       void queryClient.invalidateQueries({ queryKey: ["resumen-data"] });
       void queryClient.invalidateQueries({ queryKey: ["route-cash"] });
+      void queryClient.invalidateQueries({ queryKey: ["historico-caja"] });
       void queryClient.invalidateQueries({ queryKey: ["historial-creditos", user.id] });
       void queryClient.invalidateQueries({ queryKey: ["existing-client-details", user.id] });
       void navigate({ to: "/ruta" });

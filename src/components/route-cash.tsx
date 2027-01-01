@@ -38,7 +38,7 @@ export function RouteCash({ viewerId, role, routeId, day, routeName, ...props }:
     onSuccess: async (_data, { action }) => {
       setOpen(false);
       amountInput.setAmount("");
-      await queryClient.invalidateQueries({ queryKey: ["route-cash"] });
+      await Promise.all([queryClient.invalidateQueries({ queryKey: ["route-cash"] }), queryClient.invalidateQueries({ queryKey: ["historico-caja"] })]);
       toast.success(action === "agregar" ? "Capital agregado a la ruta" : "Capital retirado de la ruta");
     },
     onError: () => toast.error("No se pudo guardar el movimiento. Verifica tu permiso y conexión."),

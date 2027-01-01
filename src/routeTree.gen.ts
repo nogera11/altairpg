@@ -16,6 +16,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAnulacionesRouteImport } from './routes/_authenticated/anulaciones'
 import { Route as AuthenticatedHistorialRouteImport } from './routes/_authenticated/historial'
+import { Route as AuthenticatedHistoricoRouteImport } from './routes/_authenticated/historico'
 import { Route as AuthenticatedNuevoPrestamoRouteImport } from './routes/_authenticated/nuevo-prestamo'
 import { Route as AuthenticatedPermisosRouteImport } from './routes/_authenticated/permisos'
 import { Route as AuthenticatedResumenRouteImport } from './routes/_authenticated/resumen'
@@ -56,6 +57,11 @@ const AuthenticatedHistorialRoute = AuthenticatedHistorialRouteImport.update({
   path: '/historial',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedHistoricoRoute = AuthenticatedHistoricoRouteImport.update({
+  id: '/historico',
+  path: '/historico',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedNuevoPrestamoRoute =
   AuthenticatedNuevoPrestamoRouteImport.update({
     id: '/nuevo-prestamo',
@@ -85,6 +91,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRoute
   '/anulaciones': typeof AuthenticatedAnulacionesRoute
   '/historial': typeof AuthenticatedHistorialRoute
+  '/historico': typeof AuthenticatedHistoricoRoute
   '/nuevo-prestamo': typeof AuthenticatedNuevoPrestamoRoute
   '/permisos': typeof AuthenticatedPermisosRoute
   '/resumen': typeof AuthenticatedResumenRoute
@@ -97,6 +104,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminRoute
   '/anulaciones': typeof AuthenticatedAnulacionesRoute
   '/historial': typeof AuthenticatedHistorialRoute
+  '/historico': typeof AuthenticatedHistoricoRoute
   '/nuevo-prestamo': typeof AuthenticatedNuevoPrestamoRoute
   '/permisos': typeof AuthenticatedPermisosRoute
   '/resumen': typeof AuthenticatedResumenRoute
@@ -111,6 +119,7 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/anulaciones': typeof AuthenticatedAnulacionesRoute
   '/_authenticated/historial': typeof AuthenticatedHistorialRoute
+  '/_authenticated/historico': typeof AuthenticatedHistoricoRoute
   '/_authenticated/nuevo-prestamo': typeof AuthenticatedNuevoPrestamoRoute
   '/_authenticated/permisos': typeof AuthenticatedPermisosRoute
   '/_authenticated/resumen': typeof AuthenticatedResumenRoute
@@ -125,6 +134,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/anulaciones'
     | '/historial'
+    | '/historico'
     | '/nuevo-prestamo'
     | '/permisos'
     | '/resumen'
@@ -137,6 +147,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/anulaciones'
     | '/historial'
+    | '/historico'
     | '/nuevo-prestamo'
     | '/permisos'
     | '/resumen'
@@ -150,6 +161,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_authenticated/anulaciones'
     | '/_authenticated/historial'
+    | '/_authenticated/historico'
     | '/_authenticated/nuevo-prestamo'
     | '/_authenticated/permisos'
     | '/_authenticated/resumen'
@@ -214,6 +226,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedHistorialRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/historico': {
+      id: '/_authenticated/historico'
+      path: '/historico'
+      fullPath: '/historico'
+      preLoaderRoute: typeof AuthenticatedHistoricoRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/nuevo-prestamo': {
       id: '/_authenticated/nuevo-prestamo'
       path: '/nuevo-prestamo'
@@ -249,6 +268,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedAnulacionesRoute: typeof AuthenticatedAnulacionesRoute
   AuthenticatedHistorialRoute: typeof AuthenticatedHistorialRoute
+  AuthenticatedHistoricoRoute: typeof AuthenticatedHistoricoRoute
   AuthenticatedNuevoPrestamoRoute: typeof AuthenticatedNuevoPrestamoRoute
   AuthenticatedPermisosRoute: typeof AuthenticatedPermisosRoute
   AuthenticatedResumenRoute: typeof AuthenticatedResumenRoute
@@ -259,6 +279,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedAnulacionesRoute: AuthenticatedAnulacionesRoute,
   AuthenticatedHistorialRoute: AuthenticatedHistorialRoute,
+  AuthenticatedHistoricoRoute: AuthenticatedHistoricoRoute,
   AuthenticatedNuevoPrestamoRoute: AuthenticatedNuevoPrestamoRoute,
   AuthenticatedPermisosRoute: AuthenticatedPermisosRoute,
   AuthenticatedResumenRoute: AuthenticatedResumenRoute,

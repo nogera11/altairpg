@@ -22,6 +22,6 @@ export async function savePaymentWithReceipt(prestamoId: string, monto: number,
 }
 
 export function refreshPaymentViews(queryClient: QueryClient) {
-  return Promise.all(["historial-creditos", "ruta-loans", "resumen-data", "route-cash", "existing-client-details",
+  return Promise.all(["historial-creditos", "ruta-loans", "resumen-data", "route-cash", "historico-caja", "existing-client-details",
     "admin-worker-portfolio", "anulaciones"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
 }

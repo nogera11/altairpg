@@ -111,3 +111,8 @@
 - [x] Conservar el registro y la ocultación diaria por visitas de $0 sin adelantar el atraso.
 - [x] Compilación correcta; sin agregar ni ejecutar pruebas automatizadas por preferencia del usuario.
 - [ ] Confirmar el primer cobro en la pantalla del usuario: pendiente de su sesión autorizada.
+
+# Histórico con exportación Excel
+- [ ] Agregar menú exclusivo de administradores y filtros de fechas/ruta.
+- [ ] Consultar totales diarios autorizados y capital continuo.
+- [ ] Descargar Excel con tabla y totales sin sumar saldos acumulados.

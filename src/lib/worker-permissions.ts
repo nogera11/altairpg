@@ -72,6 +72,7 @@ export function canAccessAuthenticatedPath(
   permissions: WorkerPermissions,
 ): boolean {
   if (!role) return false;
+  if (pathname === "/historico") return role === "admin" || role === "admin_ruta";
   if (pathname === "/permisos") return role === "admin_ruta";
   if (role !== "cobrador") return true;
   const permission = permissionForPath(pathname);

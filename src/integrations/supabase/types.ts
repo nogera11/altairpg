@@ -348,6 +348,23 @@ export type Database = {
         }
         Returns: Json
       }
+      consultar_historico_caja: {
+        Args: {
+          _desde: string
+          _hasta: string
+          _ruta_id: string
+          _zona: string
+        }
+        Returns: {
+          abonos: number
+          caja_anterior: number
+          capital: number
+          desembolsos: number
+          fecha: string
+          ingresos: number
+          retiros: number
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

@@ -197,6 +197,16 @@ function AuthenticatedLayout() {
                   </Link>
                 </SheetClose>
               )}
+              {(role === "admin" || role === "admin_ruta") && (
+                <SheetClose asChild>
+                  <Link to="/historico" className={pathname === "/historico"
+                    ? "flex min-h-12 items-center gap-3 rounded-xl bg-primary px-3 font-bold text-primary-foreground"
+                    : "flex min-h-12 items-center gap-3 rounded-xl px-3 font-medium text-muted-foreground transition-colors hover:bg-muted"}>
+                    <History className="h-5 w-5" aria-hidden="true" />
+                    <span>Histórico</span>
+                  </Link>
+                </SheetClose>
+              )}
               {role === "admin_ruta" && (
                 <SheetClose asChild>
                   <Link to="/permisos" className={pathname === "/permisos"
